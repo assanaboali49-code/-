@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دامج الصور للطباعة — A4 و A3</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-main: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+    body {
+      font-family: var(--font-main);
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .workspace-bg {
+      background-color: #e2e8f0;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .free-item {
+      position: absolute;
+      user-select: none;
+      touch-action: none;
+      cursor: move;
+    }
+    .free-item.selected {
+      outline: 2px solid #2563eb;
+      outline-offset: 1px;
+    }
+    .resize-handle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      border-radius: 9999px;
+      bottom: -7px;
+      left: -7px;
+      cursor: nesw-resize;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      display: none;
+    }
+    .free-item.selected .resize-handle {
+      display: block;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-area, #print-area * {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        transform: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .free-item.selected {
+        outline: none !important;
+      }
+      .resize-handle {
+        display: none !important;
+      }
+    }
+  </style>
+  <style id="dynamic-page-style"></style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 no-print">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="layers" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">دامج الصور للطباعة</h1>
+        <p class="text-xs text-slate-500 hidden sm:block">تجميع وتنسيق الصور على مقاسات A4 و A3 بدقة طباعة عالية</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+        <i data-lucide="image-plus" class="w-4 h-4"></i>
+        <span>إضافة صور</span>
+        <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+      </label>
+
+      <button id="btn-sample" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+        <span class="hidden md:inline">صور تجريبية</span>
+      </button>
+
+      <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+      <button id="btn-export-png" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>حفظ PNG</span>
+      </button>
+
+      <button id="btn-export-pdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>حفظ PDF</span>
+      </button>
+
+      <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">طباعة</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+
+    <!-- Controls Sidebar -->
+    <aside class="w-full lg:w-80 xl:w-88 bg-white border-b lg:border-b-0 lg:border-l border-slate-200 p-4 space-y-5 overflow-y-auto no-print shrink-0">
+
+      <!-- Paper Size & Orientation -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="file" class="w-4 h-4 text-blue-600"></i>
+            مقاس الورقة والاتجاه
+          </h2>
+          <span id="paper-dim-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">210 × 297 مم</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-paper="A4" class="paper-btn py-2 px-3 rounded-lg border text-sm font-bold transition flex items-center justify-center gap-1.5 border-blue-600 bg-blue-50 text-blue-700">
+            <span>A4</span>
+            <span class="text-[11px] font-normal opacity-80">(ش4)</span>
+          </button>
+          <button type="button" data-paper="A3" class="paper-btn py-2 px-3 rounded-lg border text-sm font-bold transition flex items-center justify-center gap-1.5 border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <span>A3</span>
+            <span class="text-[11px] font-normal opacity-80">(ش3)</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-orient="portrait" class="orient-btn py-1.5 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 border-blue-600 bg-blue-50 text-blue-700">
+            <i data-lucide="rectangle-vertical" class="w-4 h-4"></i>
+            <span>عمودي</span>
+          </button>
+          <button type="button" data-orient="landscape" class="orient-btn py-1.5 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <i data-lucide="rectangle-horizontal" class="w-4 h-4"></i>
+            <span>أفقي</span>
+          </button>
+        </div>
+      </section>
+
+      <hr class="border-slate-100" />
+
+      <!-- Layout Mode -->
+      <section class="space-y-3">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-blue-600"></i>
+          نظام الترتيب
+        </h2>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="mode-grid" class="py-1.5 px-2 rounded-lg text-xs font-bold transition bg-white text-blue-700 shadow-sm">
+            شبكة تلقائية
+          </button>
+          <button type="button" id="mode-free" class="py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+            تحريك حر
+          </button>
+        </div>
+
+        <!-- Grid Options -->
+        <div id="grid-controls" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">تقسيم الشبكة</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-grid="auto" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-blue-600 bg-blue-50 text-blue-700">تلقائي</button>
+              <button type="button" data-grid="1x2" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">صورتين</button>
+              <button type="button" data-grid="2x2" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">4 (2×2)</button>
+              <button type="button" data-grid="2x3" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">6 (2×3)</button>
+              <button type="button" data-grid="2x4" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">8 (2×4)</button>
+              <button type="button" data-grid="3x3" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">9 (3×3)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="input-cols" class="block text-[11px] font-semibold text-slate-600 mb-1">الأعمدة</label>
+              <input id="input-cols" type="number" min="1" max="8" value="2" class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="input-rows" class="block text-[11px] font-semibold text-slate-600 mb-1">الصفوف</label>
+              <input id="input-rows" type="number" min="1" max="8" value="2" class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">ملاءمة الصورة داخل الخانة</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-fit="contain" class="fit-btn py-1.5 px-2 rounded-lg border text-xs font-semibold border-blue-600 bg-blue-50 text-blue-700">كاملة (بدون قص)</button>
+              <button type="button" data-fit="cover" class="fit-btn py-1.5 px-2 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">ملء الإطار</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Freeform tip -->
+        <div id="free-controls" class="hidden space-y-2 bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-800">
+          <p class="font-semibold">وضع التحريك الحر مفعّل:</p>
+          <p class="leading-relaxed opacity-90">اسحب أي صورة لتغيير مكانها، أو اسحب النقطة الزرقاء أسفل اليسار لتغيير حجمها.</p>
+          <button type="button" id="btn-auto-arrange" class="w-full mt-1 py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition">
+            إعادة توزيع الصور تلقائياً
+          </button>
+        </div>
+      </section>
+
+      <hr class="border-slate-100" />
+
+      <!-- Spacing, Border & Quality -->
+      <section class="space-y-3">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-600"></i>
+          الهوامش وجودة التصدير
+        </h2>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-600">هامش الورقة</span>
+            <span id="val-margin" class="font-bold text-blue-700">10 مم</span>
+          </div>
+          <input id="range-margin" type="range" min="0" max="30" value="10" class="w-full accent-blue-600" />
+        </div>
+
+        <div id="gap-control">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-600">المسافة بين الصور</span>
+            <span id="val-gap" class="font-bold text-blue-700">5 مم</span>
+          </div>
+          <input id="range-gap" type="range" min="0" max="25" value="5" class="w-full accent-blue-600" />
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="check-borders" type="checkbox" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4" />
+            <span>إطار رفيع حول الصور</span>
+          </label>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-600">الخلفية:</span>
+            <input id="color-bg" type="color" value="#ffffff" class="w-7 h-7 rounded cursor-pointer border border-slate-200 p-0.5" title="لون خلفية الورقة" />
+          </div>
+        </div>
+
+        <div>
+          <label for="select-dpi" class="block text-xs font-semibold text-slate-600 mb-1">دقة الحفظ (PNG / PDF)</label>
+          <select id="select-dpi" class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="150">150 DPI — جودة ممتازة وحجم متوسط</option>
+            <option value="300" selected>300 DPI — جودة طباعة احترافية (عالية)</option>
+          </select>
+        </div>
+      </section>
+
+      <hr class="border-slate-100" />
+
+      <!-- Images List -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="images" class="w-4 h-4 text-blue-600"></i>
+            الصور المضافة (<span id="img-count">0</span>)
+          </h2>
+          <button id="btn-clear-all" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 hidden">
+            مسح الكل
+          </button>
+        </div>
+        <div id="images-list" class="space-y-2 max-h-64 overflow-y-auto pl-1">
+          <p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            لم تتم إضافة صور بعد
+          </p>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- Preview Workspace -->
+    <main id="drop-zone" class="flex-1 workspace-bg p-4 sm:p-8 flex flex-col items-center justify-center relative overflow-auto min-h-[500px]">
+
+      <!-- Zoom & Info Bar -->
+      <div class="mb-4 flex flex-wrap items-center gap-3 bg-white/90 backdrop-blur px-3.5 py-1.5 rounded-full shadow-sm border border-slate-200 text-xs no-print">
+        <span id="status-summary" class="font-semibold text-slate-700">A4 عمودي • شبكة تلقائية</span>
+        <div class="h-3.5 w-px bg-slate-300"></div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-zoom-out" type="button" class="p-1 rounded hover:bg-slate-100 text-slate-600" title="تصغير المعاينة">
+            <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+          </button>
+          <span id="zoom-label" class="font-bold text-slate-700 w-10 text-center">100%</span>
+          <button id="btn-zoom-in" type="button" class="p-1 rounded hover:bg-slate-100 text-slate-600" title="تكبير المعاينة">
+            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Paper Sheet Container -->
+      <div class="flex items-center justify-center">
+        <div id="print-area" class="relative shadow-2xl transition-all duration-200 overflow-hidden select-none border border-slate-300" style="background-color: #ffffff;">
+          <!-- Empty State Overlay -->
+          <div id="empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
+            <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3 border border-blue-100">
+              <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-800 mb-1">اسحب الصور وأفلتها هنا</h3>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-xs mb-4">يمكنك اختيار عدة صور معاً لدمجها وترتيبها على مقاس A4 أو A3 للطباعة والحفظ</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+                <i data-lucide="folder-open" class="w-4 h-4"></i>
+                <span>اختر صوراً من جهازك</span>
+                <input id="file-input-empty" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <button id="btn-sample-empty" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                <span>جرب بصور جاهزة</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sheet Content (Grid or Freeform) -->
+          <div id="sheet-content" class="w-full h-full relative"></div>
+        </div>
+      </div>
+
+      <!-- Drag Drop Highlight -->
+      <div id="drag-overlay" class="hidden fixed inset-0 bg-blue-600/15 backdrop-blur-[2px] border-4 border-dashed border-blue-500 z-50 flex items-center justify-center pointer-events-none">
+        <div class="bg-white px-6 py-4 rounded-2xl shadow-xl text-blue-700 font-bold text-lg flex items-center gap-2">
+          <i data-lucide="image-plus" class="w-6 h-6"></i>
+          <span>أفلت الصور هنا لإضافتها</span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-lg transition-all no-print">
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    (function () {
+      const PAPER_MM = {
+        A4: { w: 210, h: 297 },
+        A3: { w: 297, h: 420 }
+      };
+
+      const state = {
+        paper: 'A4',
+        orientation: 'portrait',
+        mode: 'grid',
+        gridPreset: 'auto',
+        cols: 2,
+        rows: 2,
+        fit: 'contain',
+        marginMm: 10,
+        gapMm: 5,
+        showBorders: false,
+        bgColor: '#ffffff',
+        dpi: 300,
+        zoom: 1,
+        images: [],
+        selectedId: null
+      };
+
+      let nextId = 1;
+
+      const printArea = document.getElementById('print-area');
+      const sheetContent = document.getElementById('sheet-content');
+      const emptyOverlay = document.getElementById('empty-overlay');
+      const imagesList = document.getElementById('images-list');
+      const imgCount = document.getElementById('img-count');
+      const btnClearAll = document.getElementById('btn-clear-all');
+      const paperDimBadge = document.getElementById('paper-dim-badge');
+      const statusSummary = document.getElementById('status-summary');
+      const zoomLabel = document.getElementById('zoom-label');
+      const dynamicPageStyle = document.getElementById('dynamic-page-style');
+      const dragOverlay = document.getElementById('drag-overlay');
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2800);
+      }
+
+      function getPaperDimensionsMm() {
+        const base = PAPER_MM[state.paper];
+        return state.orientation === 'portrait'
+          ? { w: base.w, h: base.h }
+          : { w: base.h, h: base.w };
+      }
+
+      function getSheetPreviewPx() {
+        const mm = getPaperDimensionsMm();
+        const maxBaseH = window.innerWidth < 640 ? 380 : 540;
+        const maxBaseW = window.innerWidth < 640 ? window.innerWidth - 48 : 660;
+        const scale = Math.min(maxBaseW / mm.w, maxBaseH / mm.h) * state.zoom;
+        return {
+          w: Math.round(mm.w * scale),
+          h: Math.round(mm.h * scale),
+          pxPerMm: scale
+        };
+      }
+
+      function updatePrintPageCSS() {
+        dynamicPageStyle.textContent = `@media print { @page { size: ${state.paper} ${state.orientation}; margin: 0; } }`;
+      }
+
+      function computeAutoGrid(count) {
+        if (count <= 1) return { cols: 1, rows: 1 };
+        if (count === 2) return state.orientation === 'portrait' ? { cols: 1, rows: 2 } : { cols: 2, rows: 1 };
+        if (count <= 4) return { cols: 2, rows: 2 };
+        if (count <= 6) return state.orientation === 'portrait' ? { cols: 2, rows: 3 } : { cols: 3, rows: 2 };
+        if (count <= 8) return state.orientation === 'portrait' ? { cols: 2, rows: 4 } : { cols: 4, rows: 2 };
+        if (count <= 9) return { cols: 3, rows: 3 };
+        const cols = Math.ceil(Math.sqrt(count));
+        const rows = Math.ceil(count / cols);
+        return { cols, rows };
+      }
+
+      function getActiveGrid() {
+        if (state.gridPreset === 'auto') {
+          return computeAutoGrid(state.images.length);
+        }
+        return { cols: state.cols, rows: state.rows };
+      }
+
+      function autoArrangeFreeform() {
+        const n = state.images.length;
+        if (!n) return;
+        const { cols, rows } = getActiveGrid();
+        const mm = getPaperDimensionsMm();
+        const marginW = (state.marginMm / mm.w) * 100;
+        const marginH = (state.marginMm / mm.h) * 100;
+        const gapW = (state.gapMm / mm.w) * 100;
+        const gapH = (state.gapMm / mm.h) * 100;
+
+        const availW = Math.max(10, 100 - marginW * 2 - gapW * (cols - 1));
+        const availH = Math.max(10, 100 - marginH * 2 - gapH * (rows - 1));
+        const cellW = availW / cols;
+        const cellH = availH / rows;
+
+        state.images.forEach((item, idx) => {
+          const r = Math.floor(idx / cols) % rows;
+          const c = idx % cols;
+          item.xPct = marginW + c * (cellW + gapW);
+          item.yPct = marginH + r * (cellH + gapH);
+          item.wPct = cellW;
+          item.hPct = cellH;
+        });
+      }
+
+      function addImageFromDataUrl(src, name) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const item = {
+              id: nextId++,
+              name: name || `صورة ${nextId - 1}`,
+              src,
+              imgEl: img,
+              natW: img.naturalWidth || 800,
+              natH: img.naturalHeight || 600,
+              rotation: 0,
+              xPct: 10 + ((state.images.length * 4) % 30),
+              yPct: 10 + ((state.images.length * 4) % 30),
+              wPct: 40,
+              hPct: 35
+            };
+            state.images.push(item);
+            if (state.mode === 'free') {
+              autoArrangeFreeform();
+            }
+            resolve(item);
+          };
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      async function handleFiles(fileList) {
+        const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+        if (!files.length) {
+          showToast('يرجى اختيار ملفات صور صالحة');
+          return;
+        }
+        let added = 0;
+        for (const file of files) {
+          const dataUrl = await new Promise((res) => {
+            const reader = new FileReader();
+            reader.onload = (e) => res(e.target.result);
+            reader.onerror = () => res(null);
+            reader.readAsDataURL(file);
+          });
+          if (dataUrl) {
+            const item = await addImageFromDataUrl(dataUrl, file.name);
+            if (item) added++;
+          }
+        }
+        if (added > 0) {
+          showToast(`تمت إضافة ${added} ${added === 1 ? 'صورة' : 'صور'}`);
+          renderAll();
+        }
+      }
+
+      async function addSampleImages() {
+        const samples = [
+          { title: 'بطاقة منتج 1', bg1: '#2563eb', bg2: '#60a5fa', label: 'A4 / A3 Print' },
+          { title: 'صورة تعريفية 2', bg1: '#059669', bg2: '#34d399', label: 'High Res 300 DPI' },
+          { title: 'ملصق تصميم 3', bg1: '#d97706', bg2: '#fbbf24', label: 'Smart Layout' },
+          { title: 'نموذج عرض 4', bg1: '#7c3aed', bg2: '#a78bfa', label: 'Print Ready' }
+        ];
+        for (const s of samples) {
+          const c = document.createElement('canvas');
+          c.width = 800;
+          c.height = 600;
+          const ctx = c.getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, 800, 600);
+          grad.addColorStop(0, s.bg1);
+          grad.addColorStop(1, s.bg2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 800, 600);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.beginPath();
+          ctx.arc(650, 140, 120, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(150, 480, 90, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 52px Cairo, sans-serif';
+          ctx.fillText(s.title, 400, 290);
+          ctx.font = '600 28px Cairo, sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.fillText(s.label, 400, 355);
+
+          await addImageFromDataUrl(c.toDataURL('image/png'), `${s.title}.png`);
+        }
+        showToast('تمت إضافة 4 صور تجريبية');
+        renderAll();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[m]);
+      }
+
+      function renderSidebarList() {
+        imgCount.textContent = state.images.length;
+        btnClearAll.classList.toggle('hidden', state.images.length === 0);
+
+        if (state.images.length === 0) {
+          imagesList.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">لم تتم إضافة صور بعد</p>`;
+          return;
+        }
+
+        imagesList.innerHTML = state.images.map((item, idx) => `
+          <div class="flex items-center gap-2 p-2 rounded-xl border ${state.selectedId === item.id ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 bg-slate-50/70'}">
+            <img src="${item.src}" alt="" class="w-10 h-10 rounded-lg object-cover border border-slate-200 bg-white shrink-0" />
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-semibold text-slate-800 truncate">${idx + 1}. ${escapeHtml(item.name)}</p>
+              <p class="text-[10px] text-slate-500">${item.natW}×${item.natH} • دوران ${item.rotation}°</p>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" data-action="rotate" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-blue-600 transition" title="تدوير 90°">
+                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-action="dup" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-emerald-600 transition" title="تكرار الصورة">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-action="del" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-rose-600 transition" title="حذف">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderSheet() {
+        const mm = getPaperDimensionsMm();
+        const px = getSheetPreviewPx();
+
+        paperDimBadge.textContent = `${mm.w} × ${mm.h} مم`;
+        statusSummary.textContent = `${state.paper} ${state.orientation === 'portrait' ? 'عمودي' : 'أفقي'} • ${state.mode === 'grid' ? 'شبكة تلقائية' : 'تحريك حر'}`;
+        zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+
+        printArea.style.width = `${px.w}px`;
+        printArea.style.height = `${px.h}px`;
+        printArea.style.backgroundColor = state.bgColor;
+
+        emptyOverlay.classList.toggle('hidden', state.images.length > 0);
+        sheetContent.innerHTML = '';
+
+        if (state.images.length === 0) return;
+
+        if (state.mode === 'grid') {
+          const { cols, rows } = getActiveGrid();
+          const padPx = state.marginMm * px.pxPerMm;
+          const gapPx = state.gapMm * px.pxPerMm;
+
+          const gridEl = document.createElement('div');
+          gridEl.style.width = '100%';
+          gridEl.style.height = '100%';
+          gridEl.style.padding = `${padPx}px`;
+          gridEl.style.display = 'grid';
+          gridEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+          gridEl.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+          gridEl.style.gap = `${gapPx}px`;
+          gridEl.style.boxSizing = 'border-box';
+
+          const maxCells = cols * rows;
+          const visibleImages = state.images.slice(0, maxCells);
+
+          visibleImages.forEach((item) => {
+            const cell = document.createElement('div');
+            cell.className = 'relative w-full h-full overflow-hidden flex items-center justify-center';
+            if (state.showBorders) {
+              cell.style.border = '1px solid #cbd5e1';
+            }
+            const img = document.createElement('img');
+            img.src = item.src;
+            img.alt = item.name;
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = state.fit;
+            if (item.rotation % 360 !== 0) {
+              img.style.transform = `rotate(${item.rotation}deg)`;
+            }
+            cell.appendChild(img);
+            gridEl.appendChild(cell);
+          });
+
+          sheetContent.appendChild(gridEl);
+        } else {
+          state.images.forEach((item) => {
+            const box = document.createElement('div');
+            box.className = `free-item ${state.selectedId === item.id ? 'selected' : ''}`;
+            box.dataset.id = item.id;
+            box.style.left = `${item.xPct}%`;
+            box.style.top = `${item.yPct}%`;
+            box.style.width = `${item.wPct}%`;
+            box.style.height = `${item.hPct}%`;
+            if (state.showBorders) {
+              box.style.border = '1px solid #cbd5e1';
+            }
+
+            const img = document.createElement('img');
+            img.src = item.src;
+            img.alt = item.name;
+            img.draggable = false;
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = 'contain';
+            img.style.pointerEvents = 'none';
+            if (item.rotation % 360 !== 0) {
+              img.style.transform = `rotate(${item.rotation}deg)`;
+            }
+
+            const handle = document.createElement('div');
+            handle.className = 'resize-handle';
+            handle.dataset.id = item.id;
+
+            box.appendChild(img);
+            box.appendChild(handle);
+            sheetContent.appendChild(box);
+          });
+        }
+      }
+
+      function renderAll() {
+        updatePrintPageCSS();
+        renderSidebarList();
+        renderSheet();
+      }
+
+      function renderExportCanvas() {
+        const mm = getPaperDimensionsMm();
+        const pxPerMm = state.dpi / 25.4;
+        const canvasW = Math.round(mm.w * pxPerMm);
+        const canvasH = Math.round(mm.h * pxPerMm);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = state.bgColor || '#ffffff';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        if (state.images.length === 0) return canvas;
+
+        const drawRotatedImage = (item, dx, dy, dw, dh, fitMode) => {
+          const rot = ((item.rotation % 360) + 360) % 360;
+          const isSwap = rot === 90 || rot === 270;
+          const srcW = isSwap ? item.natH : item.natW;
+          const srcH = isSwap ? item.natW : item.natH;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(dx, dy, dw, dh);
+          ctx.clip();
+
+          const scaleContain = Math.min(dw / srcW, dh / srcH);
+          const scaleCover = Math.max(dw / srcW, dh / srcH);
+          const s = fitMode === 'cover' ? scaleCover : scaleContain;
+
+          const drawW = item.natW * s;
+          const drawH = item.natH * s;
+
+          const cx = dx + dw / 2;
+          const cy = dy + dh / 2;
+          ctx.translate(cx, cy);
+          ctx.rotate((rot * Math.PI) / 180);
+          ctx.drawImage(item.imgEl, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.restore();
+
+          if (state.showBorders) {
+            ctx.save();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = Math.max(1, pxPerMm * 0.35);
+            ctx.strokeRect(dx, dy, dw, dh);
+            ctx.restore();
+          }
+        };
+
+        if (state.mode === 'grid') {
+          const { cols, rows } = getActiveGrid();
+          const pad = state.marginMm * pxPerMm;
+          const gap = state.gapMm * pxPerMm;
+          const availW = Math.max(10, canvasW - pad * 2 - gap * (cols - 1));
+          const availH = Math.max(10, canvasH - pad * 2 - gap * (rows - 1));
+          const cellW = availW / cols;
+          const cellH = availH / rows;
+
+          const maxCells = cols * rows;
+          state.images.slice(0, maxCells).forEach((item, idx) => {
+            const r = Math.floor(idx / cols);
+            const c = idx % cols;
+            const dx = pad + c * (cellW + gap);
+            const dy = pad + r * (cellH + gap);
+            drawRotatedImage(item, dx, dy, cellW, cellH, state.fit);
+          });
+        } else {
+          state.images.forEach((item) => {
+            const dx = (item.xPct / 100) * canvasW;
+            const dy = (item.yPct / 100) * canvasH;
+            const dw = (item.wPct / 100) * canvasW;
+            const dh = (item.hPct / 100) * canvasH;
+            drawRotatedImage(item, dx, dy, dw, dh, 'contain');
+          });
+        }
+
+        return canvas;
+      }
+
+      function buildPdfFromJpegDataUrl(jpegDataUrl, wMm, hMm, pxW, pxH) {
+        const base64 = jpegDataUrl.split(',')[1];
+        const binStr = atob(base64);
+        const imgBytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+          imgBytes[i] = binStr.charCodeAt(i);
+        }
+
+        const ptW = (wMm * 72 / 25.4).toFixed(2);
+        const ptH = (hMm * 72 / 25.4).toFixed(2);
+        const contentStr = `q ${ptW} 0 0 ${ptH} 0 0 cm /Im0 Do Q\n`;
+
+        const enc = new TextEncoder();
+        const chunks = [];
+        const offsets = [0];
+        let totalLen = 0;
+
+        function pushStr(str) {
+          const b = enc.encode(str);
+          chunks.push(b);
+          totalLen += b.length;
+        }
+        function pushBytes(b) {
+          chunks.push(b);
+          totalLen += b.length;
+        }
+
+        pushStr('%PDF-1.4\n');
+        offsets[1] = totalLen;
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        offsets[2] = totalLen;
+        pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+        offsets[3] = totalLen;
+        pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+
+        offsets[4] = totalLen;
+        pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+        pushBytes(imgBytes);
+        pushStr('\nendstream\nendobj\n');
+
+        offsets[5] = totalLen;
+        pushStr(`5 0 obj\n<< /Length ${contentStr.length} >>\nstream\n${contentStr}endstream\nendobj\n`);
+
+        const xrefStart = totalLen;
+        pushStr('xref\n0 6\n0000000000 65535 f \n');
+        for (let i = 1; i <= 5; i++) {
+          pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+        }
+        pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById('file-input').addEventListener('change', (e) => {
+        if (e.target.files.length) handleFiles(e.target.files);
+        e.target.value = '';
+      });
+      document.getElementById('file-input-empty').addEventListener('change', (e) => {
+        if (e.target.files.length) handleFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-sample').addEventListener('click', addSampleImages);
+      document.getElementById('btn-sample-empty').addEventListener('click', addSampleImages);
+
+      document.querySelectorAll('.paper-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.paper = btn.dataset.paper;
+          document.querySelectorAll('.paper-btn').forEach((b) => {
+            const active = b.dataset.paper === state.paper;
+            b.className = `paper-btn py-2 px-3 rounded-lg border text-sm font-bold transition flex items-center justify-center gap-1.5 ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`;
+          });
+          renderSheet();
+          updatePrintPageCSS();
+        });
+      });
+
+      document.querySelectorAll('.orient-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.orientation = btn.dataset.orient;
+          document.querySelectorAll('.orient-btn').forEach((b) => {
+            const active = b.dataset.orient === state.orientation;
+            b.className = `orient-btn py-1.5 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`;
+          });
+          renderSheet();
+          updatePrintPageCSS();
+        });
+      });
+
+      const modeGridBtn = document.getElementById('mode-grid');
+      const modeFreeBtn = document.getElementById('mode-free');
+      const gridControls = document.getElementById('grid-controls');
+      const freeControls = document.getElementById('free-controls');
+      const gapControl = document.getElementById('gap-control');
+
+      function setMode(mode) {
+        state.mode = mode;
+        const isGrid = mode === 'grid';
+        modeGridBtn.className = `py-1.5 px-2 rounded-lg text-xs font-bold transition ${isGrid ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        modeFreeBtn.className = `py-1.5 px-2 rounded-lg text-xs font-bold transition ${!isGrid ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        gridControls.classList.toggle('hidden', !isGrid);
+        freeControls.classList.toggle('hidden', isGrid);
+        gapControl.classList.toggle('hidden', !isGrid);
+        if (!isGrid && state.images.length) {
+          autoArrangeFreeform();
+        }
+        renderSheet();
+      }
+      modeGridBtn.addEventListener('click', () => setMode('grid'));
+      modeFreeBtn.addEventListener('click', () => setMode('free'));
+
+      document.getElementById('btn-auto-arrange').addEventListener('click', () => {
+        autoArrangeFreeform();
+        renderSheet();
+        showToast('تم إعادة توزيع الصور');
+      });
+
+      const inputCols = document.getElementById('input-cols');
+      const inputRows = document.getElementById('input-rows');
+
+      function updatePresetButtons() {
+        document.querySelectorAll('.grid-preset-btn').forEach((b) => {
+          const active = b.dataset.grid === state.gridPreset;
+          b.className = `grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
+        });
+      }
+
+      document.querySelectorAll('.grid-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const g = btn.dataset.grid;
+          state.gridPreset = g;
+          if (g !== 'auto') {
+            const [c, r] = g.split('x').map(Number);
+            state.cols = c;
+            state.rows = r;
+            inputCols.value = c;
+            inputRows.value = r;
+          }
+          updatePresetButtons();
+          renderSheet();
+        });
+      });
+
+      [inputCols, inputRows].forEach((inp) => {
+        inp.addEventListener('input', () => {
+          state.gridPreset = 'custom';
+          state.cols = Math.max(1, Math.min(8, parseInt(inputCols.value, 10) || 1));
+          state.rows = Math.max(1, Math.min(8, parseInt(inputRows.value, 10) || 1));
+          updatePresetButtons();
+          renderSheet();
+        });
+      });
+
+      document.querySelectorAll('.fit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.fit = btn.dataset.fit;
+          document.querySelectorAll('.fit-btn').forEach((b) => {
+            const active = b.dataset.fit === state.fit;
+            b.className = `fit-btn py-1.5 px-2 rounded-lg border text-xs font-semibold ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
+          });
+          renderSheet();
+        });
+      });
+
+      document.getElementById('range-margin').addEventListener('input', (e) => {
+        state.marginMm = Number(e.target.value);
+        document.getElementById('val-margin').textContent = `${state.marginMm} مم`;
+        renderSheet();
+      });
+      document.getElementById('range-gap').addEventListener('input', (e) => {
+        state.gapMm = Number(e.target.value);
+        document.getElementById('val-gap').textContent = `${state.gapMm} مم`;
+        renderSheet();
+      });
+      document.getElementById('check-borders').addEventListener('change', (e) => {
+        state.showBorders = e.target.checked;
+        renderSheet();
+      });
+      document.getElementById('color-bg').addEventListener('input', (e) => {
+        state.bgColor = e.target.value;
+        renderSheet();
+      });
+      document.getElementById('select-dpi').addEventListener('change', (e) => {
+        state.dpi = Number(e.target.value);
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.zoom = Math.min(1.6, +(state.zoom + 0.15).toFixed(2));
+        renderSheet();
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.zoom = Math.max(0.5, +(state.zoom - 0.15).toFixed(2));
+        renderSheet();
+      });
+
+      imagesList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        const idx = state.images.findIndex((x) => x.id === id);
+        if (idx === -1) return;
+
+        const action = btn.dataset.action;
+        if (action === 'rotate') {
+          state.images[idx].rotation = (state.images[idx].rotation + 90) % 360;
+        } else if (action === 'dup') {
+          const orig = state.images[idx];
+          const copy = {
+            ...orig,
+            id: nextId++,
+            xPct: Math.min(70, orig.xPct + 4),
+            yPct: Math.min(70, orig.yPct + 4)
+          };
+          state.images.splice(idx + 1, 0, copy);
+        } else if (action === 'del') {
+          state.images.splice(idx, 1);
+          if (state.selectedId === id) state.selectedId = null;
+        }
+        renderAll();
+      });
+
+      btnClearAll.addEventListener('click', () => {
+        state.images = [];
+        state.selectedId = null;
+        renderAll();
+        showToast('تم مسح جميع الصور');
+      });
+
+      let dragState = null;
+      sheetContent.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'free') return;
+        const handle = e.target.closest('.resize-handle');
+        const box = e.target.closest('.free-item');
+        if (!box) {
+          state.selectedId = null;
+          renderSheet();
+          renderSidebarList();
+          return;
+        }
+
+        const id = Number(box.dataset.id);
+        const item = state.images.find((x) => x.id === id);
+        if (!item) return;
+
+        state.selectedId = id;
+        const rect = printArea.getBoundingClientRect();
+        dragState = {
+          type: handle ? 'resize' : 'move',
+          item,
+          startX: e.clientX,
+          startY: e.clientY,
+          origXPct: item.xPct,
+          origYPct: item.yPct,
+          origWPct: item.wPct,
+          origHPct: item.hPct,
+          sheetW: rect.width,
+          sheetH: rect.height
+        };
+        box.setPointerCapture(e.pointerId);
+        renderSheet();
+        renderSidebarList();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragState) return;
+        const dxPct = ((e.clientX - dragState.startX) / dragState.sheetW) * 100;
+        const dyPct = ((e.clientY - dragState.startY) / dragState.sheetH) * 100;
+
+        if (dragState.type === 'move') {
+          dragState.item.xPct = Math.max(-20, Math.min(95, dragState.origXPct + dxPct));
+          dragState.item.yPct = Math.max(-20, Math.min(95, dragState.origYPct + dyPct));
+        } else {
+          const newW = Math.max(8, dragState.origWPct - dxPct);
+          const newX = dragState.origXPct + (dragState.origWPct - newW);
+          const newH = Math.max(8, dragState.origHPct + dyPct);
+          dragState.item.wPct = newW;
+          dragState.item.xPct = newX;
+          dragState.item.hPct = newH;
+        }
+        renderSheet();
+      });
+
+      window.addEventListener('pointerup', () => {
+        dragState = null;
+      });
+
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dragOverlay.classList.remove('hidden');
+      });
+      window.addEventListener('dragleave', (e) => {
+        if (e.relatedTarget === null) {
+          dragOverlay.classList.add('hidden');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragOverlay.classList.add('hidden');
+        if (e.dataTransfer?.files?.length) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      document.getElementById('btn-export-png').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة واحدة على الأقل أولاً');
+          return;
+        }
+        showToast('جاري تجهيز الصورة عالية الدقة...');
+        setTimeout(() => {
+          const canvas = renderExportCanvas();
+          canvas.toBlob((blob) => {
+            downloadBlob(blob, `merged-${state.paper}-${state.orientation}-${state.dpi}dpi.png`);
+            showToast('تم حفظ ملف PNG بنجاح');
+          }, 'image/png');
+        }, 30);
+      });
+
+      document.getElementById('btn-export-pdf').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة واحدة على الأقل أولاً');
+          return;
+        }
+        showToast('جاري تجهيز ملف PDF للطباعة...');
+        setTimeout(() => {
+          const mm = getPaperDimensionsMm();
+          const canvas = renderExportCanvas();
+          const jpegUrl = canvas.toDataURL('image/jpeg', 0.94);
+          const pdfBlob = buildPdfFromJpegDataUrl(jpegUrl, mm.w, mm.h, canvas.width, canvas.height);
+          downloadBlob(pdfBlob, `merged-${state.paper}-${state.orientation}.pdf`);
+          showToast('تم حفظ ملف PDF بنجاح');
+        }, 30);
+      });
+
+      document.getElementById('btn-print').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة واحدة على الأقل أولاً');
+          return;
+        }
+        updatePrintPageCSS();
+        window.print();
+      });
+
+      window.addEventListener('resize', renderSheet);
+
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
