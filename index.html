@@ -1529,22 +1529,33 @@
         } catch (e) { /* Ignore */ }
       }
 
+      function stripDataUrlPrefix(dataUrl) {
+        if (!dataUrl || typeof dataUrl !== 'string') return '';
+        const idx = dataUrl.indexOf(',');
+        return idx !== -1 ? dataUrl.slice(idx + 1) : dataUrl;
+      }
+
       function blobToBase64Pure(blob) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
-          reader.onloadend = () => {
-            const res = reader.result || '';
-            const idx = res.indexOf(',');
-            resolve(idx !== -1 ? res.slice(idx + 1) : res);
-          };
+          reader.onloadend = () => resolve(stripDataUrlPrefix(reader.result || ''));
           reader.onerror = reject;
           reader.readAsDataURL(blob);
         });
       }
 
-      // Native Capacitor Filesystem + Share OR Standard Browser Download
-      async function saveOrShareFile(blob, filename, mimeType) {
-        if (!blob) {
+      function isCapacitorNative() {
+        const cap = window.Capacitor;
+        if (!cap) return false;
+        if (typeof cap.isNativePlatform === 'function') {
+          return Boolean(cap.isNativePlatform());
+        }
+        return Boolean(cap.Plugins && cap.Plugins.Filesystem);
+      }
+
+      // Native Capacitor Filesystem (CACHE + Share Sheet + DOCUMENTS backup) OR Standard Browser Download
+      async function saveOrShareFile(payload, filename, mimeType) {
+        if (!payload) {
           showToast('تعذر إنشاء الملف، جرب تقليل الدقة');
           return;
         }
@@ -1552,50 +1563,72 @@
         const cap = window.Capacitor;
         const capPlugins = cap && cap.Plugins ? cap.Plugins : null;
 
-        // 1. Native Android Capacitor Filesystem + Share Path
-        if (capPlugins && capPlugins.Filesystem) {
+        // 1. Native Android Capacitor WebView Path
+        if (isCapacitorNative() && capPlugins && capPlugins.Filesystem) {
           try {
-            const base64Data = await blobToBase64Pure(blob);
-            const folderPath = `Dameg-Print/${filename}`;
-            let savedUri = null;
-            let savedLocationLabel = 'المستندات / Dameg-Print';
+            showToast('جاري تجهيز الملف...');
+            const base64Data = typeof payload === 'string'
+              ? stripDataUrlPrefix(payload)
+              : await blobToBase64Pure(payload);
 
+            // Write to CACHE first (never blocked by Android 10+ Scoped Storage)
+            const cacheWriteRes = await capPlugins.Filesystem.writeFile({
+              path: filename,
+              data: base64Data,
+              directory: 'CACHE'
+            });
+
+            let fileUri = cacheWriteRes && cacheWriteRes.uri ? cacheWriteRes.uri : null;
+            if (!fileUri && typeof capPlugins.Filesystem.getUri === 'function') {
+              const uriRes = await capPlugins.Filesystem.getUri({
+                path: filename,
+                directory: 'CACHE'
+              });
+              fileUri = uriRes && uriRes.uri ? uriRes.uri : null;
+            }
+
+            // Secondary silent backup copy in Documents/Dameg-Print if permissions permit
             try {
-              const writeRes = await capPlugins.Filesystem.writeFile({
-                path: folderPath,
+              await capPlugins.Filesystem.writeFile({
+                path: `Dameg-Print/${filename}`,
                 data: base64Data,
                 directory: 'DOCUMENTS',
                 recursive: true
               });
-              savedUri = writeRes.uri;
             } catch (docErr) {
-              const cacheRes = await capPlugins.Filesystem.writeFile({
-                path: filename,
-                data: base64Data,
-                directory: 'CACHE',
-                recursive: true
-              });
-              savedUri = cacheRes.uri;
-              savedLocationLabel = 'ذاكرة التطبيق المؤقتة';
+              // Silent fallback: CACHE + Share already succeeded
             }
 
-            showToast(`تم الحفظ في ${savedLocationLabel}: ${filename}`);
+            showToast('تم تجهيز الملف، اختر مكان الحفظ أو المشاركة');
 
-            if (capPlugins.Share && savedUri) {
+            if (capPlugins.Share && fileUri) {
               await capPlugins.Share.share({
                 title: filename,
-                url: savedUri,
-                dialogTitle: 'حفظ أو مشاركة ملف الطباعة'
+                text: 'ملف جاهز للطباعة',
+                url: fileUri,
+                dialogTitle: 'حفظ أو مشاركة الملف'
               });
+            } else {
+              showToast(`تم حفظ الملف: ${filename}`);
             }
             return;
           } catch (capErr) {
-            console.error('Capacitor save error:', capErr);
-            // Fall through to standard browser method if Capacitor plugin throws
+            console.error('Capacitor save/share error:', capErr);
+            showToast('تعذر فتح مشاركة النظام، جاري محاولة التحميل البديل...');
           }
         }
 
-        // 2. Standard Desktop / Mobile Browser Download + Web Share
+        // 2. Standard Desktop / Mobile Browser Download
+        let blob = payload;
+        if (typeof payload === 'string') {
+          const byteChars = atob(stripDataUrlPrefix(payload));
+          const byteNumbers = new Array(byteChars.length);
+          for (let i = 0; i < byteChars.length; i++) {
+            byteNumbers[i] = byteChars.charCodeAt(i);
+          }
+          blob = new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+        }
+
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1604,20 +1637,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4500);
-
-        if (isMobileDevice() && navigator.share && navigator.canShare) {
-          try {
-            const file = new File([blob], filename, { type: mimeType });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                files: [file],
-                title: filename
-              });
-            }
-          } catch (err) {
-            // User dismissed share sheet; file already downloaded
-          }
-        }
+        showToast(`تم تحميل الملف: ${filename}`);
       }
 
       // Event Listeners: Files & Samples
@@ -2156,21 +2176,25 @@
           showToast('أضف صورة أو ملف PDF أولاً');
           return;
         }
-        showToast('جاري حفظ صورة JPG سريعة وعالية الجودة...');
-        setTimeout(() => {
+        showToast('جاري تجهيز الملف...');
+        setTimeout(async () => {
           let canvasRef = null;
           try {
             const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
             canvasRef = canvas;
             const mm = getPaperDimensionsMm();
-            canvas.toBlob(async (blob) => {
+            const filename = `sheet_${state.currentSheet + 1}_${mm.w}x${mm.h}mm_${metrics.effectiveDpi}dpi.jpg`;
+
+            if (isCapacitorNative()) {
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
               releaseCanvasMemory(canvasRef);
-              await saveOrShareFile(
-                blob,
-                `sheet_${state.currentSheet + 1}_${mm.w}x${mm.h}mm_${metrics.effectiveDpi}dpi.jpg`,
-                'image/jpeg'
-              );
-            }, 'image/jpeg', 0.95);
+              await saveOrShareFile(dataUrl, filename, 'image/jpeg');
+            } else {
+              canvas.toBlob(async (blob) => {
+                releaseCanvasMemory(canvasRef);
+                await saveOrShareFile(blob, filename, 'image/jpeg');
+              }, 'image/jpeg', 0.95);
+            }
           } catch (err) {
             releaseCanvasMemory(canvasRef);
             console.error(err);
@@ -2185,21 +2209,25 @@
           showToast('أضف صورة أو ملف PDF أولاً');
           return;
         }
-        showToast('جاري تجهيز صورة PNG...');
-        setTimeout(() => {
+        showToast('جاري تجهيز الملف...');
+        setTimeout(async () => {
           let canvasRef = null;
           try {
             const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
             canvasRef = canvas;
             const mm = getPaperDimensionsMm();
-            canvas.toBlob(async (blob) => {
+            const filename = `sheet_${state.currentSheet + 1}_${mm.w}x${mm.h}mm_${metrics.effectiveDpi}dpi.png`;
+
+            if (isCapacitorNative()) {
+              const dataUrl = canvas.toDataURL('image/png');
               releaseCanvasMemory(canvasRef);
-              await saveOrShareFile(
-                blob,
-                `sheet_${state.currentSheet + 1}_${mm.w}x${mm.h}mm_${metrics.effectiveDpi}dpi.png`,
-                'image/png'
-              );
-            }, 'image/png');
+              await saveOrShareFile(dataUrl, filename, 'image/png');
+            } else {
+              canvas.toBlob(async (blob) => {
+                releaseCanvasMemory(canvasRef);
+                await saveOrShareFile(blob, filename, 'image/png');
+              }, 'image/png');
+            }
           } catch (err) {
             releaseCanvasMemory(canvasRef);
             console.error(err);
@@ -2221,7 +2249,7 @@
         const totalSheets = getTotalSheets();
         const btnPdf = document.getElementById('btn-export-pdf');
         btnPdf.disabled = true;
-        showToast(`جاري بناء ملف PDF (${totalSheets} ${totalSheets === 1 ? 'ورقة' : 'أوراق'})...`);
+        showToast(`جاري تجهيز الملف (${totalSheets} ${totalSheets === 1 ? 'ورقة' : 'أوراق'})...`);
 
         await new Promise((r) => setTimeout(r, 50));
 
@@ -2254,12 +2282,14 @@
             await new Promise((r) => setTimeout(r, 50));
           }
 
-          const pdfBlob = pdf.output('blob');
-          await saveOrShareFile(
-            pdfBlob,
-            `print_ready_${mm.w}x${mm.h}mm_${usedDpi}dpi.pdf`,
-            'application/pdf'
-          );
+          const filename = `print_ready_${mm.w}x${mm.h}mm_${usedDpi}dpi.pdf`;
+          if (isCapacitorNative()) {
+            const pdfDataUri = pdf.output('datauristring');
+            await saveOrShareFile(pdfDataUri, filename, 'application/pdf');
+          } else {
+            const pdfBlob = pdf.output('blob');
+            await saveOrShareFile(pdfBlob, filename, 'application/pdf');
+          }
         } catch (err) {
           console.error(err);
           showToast('تعذر حفظ PDF بسبب ضغط الذاكرة، جرب دقة 300 DPI أو حفظ JPG');
