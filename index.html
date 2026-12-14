@@ -2,14 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#2563eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="مجهز الطباعة" />
   <title>دامج الصور والـ PDF ومجهز الطباعة الاحترافي</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,6 +22,7 @@
       font-family: var(--font-main);
       background-color: #f1f5f9;
       color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -49,15 +49,15 @@
     }
     .resize-handle {
       position: absolute;
-      width: 14px;
-      height: 14px;
+      width: 18px;
+      height: 18px;
       background: #2563eb;
       border: 2px solid #ffffff;
       border-radius: 9999px;
-      bottom: -7px;
-      left: -7px;
+      bottom: -9px;
+      left: -9px;
       cursor: nesw-resize;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35);
       display: none;
     }
     .free-item.selected .resize-handle {
@@ -104,48 +104,49 @@
 <body class="min-h-screen flex flex-col overflow-x-hidden">
 
   <!-- Top Header -->
-  <header class="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 no-print">
+  <header class="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30 no-print">
     <div class="flex items-center gap-2.5">
       <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
-        <i data-lucide="printer" class="w-5 h-5"></i>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
       </div>
       <div>
         <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">دامج الصور والـ PDF ومجهز الطباعة الاحترافي</h1>
-        <p class="text-[11px] text-slate-500 hidden md:block">استيراد وتعديل ملفات PDF والصور بالمقاس الحقيقي 1:1 للطباعة المباشرة من الفلاشة</p>
+        <p class="text-[11px] text-slate-500 hidden md:block">تجهيز الصور وملفات PDF بالمقاس الحقيقي 1:1 للطباعة المباشرة من الفلاشة</p>
       </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-      <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
-        <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+      <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition shadow-sm">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><line x1="16" x2="22" y1="5" y2="5"/><line x1="19" x2="19" y1="2" y2="8"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
         <span>إضافة صور أو PDF</span>
         <input id="file-input" type="file" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
       </label>
 
-      <button id="btn-download-app" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition" title="تحميل نسخة GitHub بصيغة index.html">
-        <i data-lucide="github" class="w-4 h-4"></i>
-        <span class="hidden xl:inline">تحميل نسخة GitHub</span>
+      <button id="btn-download-app" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition" title="تحميل ملف index.html لرفعه على GitHub">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        <span class="hidden sm:inline">تحميل ملف index.html لـ GitHub</span>
+        <span class="sm:hidden">GitHub</span>
       </button>
 
       <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
 
-      <button id="btn-export-jpg" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ سريع بصيغة JPG خفيفة وعالية الجودة">
-        <i data-lucide="file-image" class="w-4 h-4"></i>
+      <button id="btn-export-jpg" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ سريع بصيغة JPG خفيفة وعالية الجودة">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
         <span>حفظ JPG</span>
       </button>
 
-      <button id="btn-export-pdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ PDF بالمقاس الحقيقي للطباعة من الفلاشة">
-        <i data-lucide="file-check-2" class="w-4 h-4"></i>
+      <button id="btn-export-pdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ PDF بالمقاس الحقيقي للطباعة من الفلاشة">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
         <span>حفظ PDF (1:1)</span>
       </button>
 
-      <button id="btn-export-png" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ صورة PNG غير مضغوطة">
-        <i data-lucide="image-down" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">PNG</span>
+      <button id="btn-export-png" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ صورة PNG غير مضغوطة">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        <span>حفظ PNG</span>
       </button>
 
       <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition shadow-sm" title="طباعة مباشرة">
-        <i data-lucide="printer" class="w-4 h-4"></i>
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
       </button>
     </div>
   </header>
@@ -160,7 +161,7 @@
       <section class="space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <i data-lucide="file" class="w-4 h-4 text-blue-600"></i>
+            <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
             1. مقاس الورقة / الفرخ
           </h2>
           <span id="paper-dim-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">210 × 297 مم</span>
@@ -194,7 +195,7 @@
         </div>
 
         <button type="button" data-paper="CUSTOM" class="paper-btn w-full py-1.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1.5 border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
-          <i data-lucide="scaling" class="w-3.5 h-3.5 text-blue-600"></i>
+          <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 9 15"/><path d="M12 3H3v18h18v-9"/><path d="M16 3h5v5"/><path d="M14 15H9v-5"/></svg>
           <span>مقاس مخصص (Custom Size)</span>
         </button>
 
@@ -222,11 +223,11 @@
         <!-- Orientation -->
         <div class="grid grid-cols-2 gap-2">
           <button type="button" data-orient="portrait" class="orient-btn py-1.5 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 border-blue-600 bg-blue-50 text-blue-700">
-            <i data-lucide="rectangle-vertical" class="w-4 h-4"></i>
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="20" x="6" y="2" rx="2"/></svg>
             <span>عمودي (Portrait)</span>
           </button>
           <button type="button" data-orient="landscape" class="orient-btn py-1.5 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
-            <i data-lucide="rectangle-horizontal" class="w-4 h-4"></i>
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/></svg>
             <span>أفقي (Landscape)</span>
           </button>
         </div>
@@ -237,7 +238,7 @@
       <!-- 2. Layout & Exact Item Sizing -->
       <section class="space-y-3">
         <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-          <i data-lucide="layout-grid" class="w-4 h-4 text-blue-600"></i>
+          <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
           2. نظام الترتيب ومقاس العناصر
         </h2>
 
@@ -291,7 +292,7 @@
           <div id="selected-item-panel" class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-blue-900 flex items-center gap-1">
-                <i data-lucide="ruler" class="w-3.5 h-3.5 text-blue-600"></i>
+                <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
                 مقاس العنصر المحدد
               </span>
               <select id="item-size-unit" class="text-[11px] font-bold border border-blue-200 rounded-md px-1.5 py-0.5 bg-white text-blue-800">
@@ -334,9 +335,9 @@
                   <button type="button" data-preset-w="90" data-preset-h="50" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">كارت 9×5 سم</button>
                   <button type="button" data-preset-w="40" data-preset-h="60" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">صورة 4×6 سم</button>
                   <button type="button" data-preset-w="35" data-preset-h="45" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">باسبور 3.5×4.5</button>
-                  <button type="button" data-preset-w="148" data-preset-h="210" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">فلاير A5</button>
+                  <button type="button" data-preset-w="50" data-preset-h="50" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">ستيكر 5×5 سم</button>
                   <button type="button" data-preset-w="105" data-preset-h="148" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">فلاير A6</button>
-                  <button type="button" data-preset-w="100" data-preset-h="150" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">صورة 10×15</button>
+                  <button type="button" data-preset-w="148" data-preset-h="210" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">فلاير A5</button>
                 </div>
               </div>
 
@@ -348,7 +349,7 @@
 
               <!-- Step & Repeat / Fill Sheet -->
               <button type="button" id="btn-step-repeat" class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
-                <i data-lucide="copy-plus" class="w-4 h-4"></i>
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 <span>ملء الفرخ بأقصى عدد من هذا المقاس</span>
               </button>
             </div>
@@ -365,7 +366,7 @@
       <!-- 3. Margins, Crop Marks & Export Quality (300 - 2400 DPI) -->
       <section class="space-y-3">
         <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-600"></i>
+          <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
           3. الهوامش ودقة الطباعة (DPI)
         </h2>
 
@@ -418,7 +419,7 @@
             <span id="dpi-px-info" class="font-bold text-slate-800" dir="ltr">2480 × 3508 px</span>
           </div>
           <p id="dpi-warning" class="hidden text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-1.5 leading-relaxed">
-            حماية ذاكرة الجهاز نشطة: تم ضبط أقصى دقة آمنة للمتصفح تلقائياً لمنع التهنيج مع الحفاظ التام على المقاس الفيزيائي 1:1.
+            حماية ذاكرة الجهاز نشطة: تم ضبط أقصى دقة آمنة للموبايل تلقائياً لمنع التهنيج مع الحفاظ التام على المقاس الفيزيائي 1:1.
           </p>
         </div>
       </section>
@@ -429,7 +430,7 @@
       <section class="space-y-2.5">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>
+            <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
             الصور وصفحات الـ PDF (<span id="img-count">0</span>)
           </h2>
           <button id="btn-clear-all" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 hidden">
@@ -457,11 +458,11 @@
         <!-- Multi-Page Navigation -->
         <div class="flex items-center gap-1">
           <button id="btn-prev-sheet" type="button" class="p-1 rounded-full hover:bg-slate-100 text-slate-600 disabled:opacity-40" title="الورقة السابقة">
-            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
           <span id="sheet-page-label" class="font-bold text-blue-700 px-1.5">ورقة 1 / 1</span>
           <button id="btn-next-sheet" type="button" class="p-1 rounded-full hover:bg-slate-100 text-slate-600 disabled:opacity-40" title="الورقة التالية">
-            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
           <button id="btn-add-sheet" type="button" class="mr-1 px-2 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold border border-blue-200 transition hidden" title="إضافة ورقة جديدة في الوضع الحر">
             + ورقة
@@ -476,11 +477,11 @@
         <!-- Zoom Controls -->
         <div class="flex items-center gap-1">
           <button id="btn-zoom-out" type="button" class="p-1 rounded hover:bg-slate-100 text-slate-600" title="تصغير المعاينة">
-            <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/></svg>
           </button>
           <span id="zoom-label" class="font-bold text-slate-700 w-10 text-center">100%</span>
           <button id="btn-zoom-in" type="button" class="p-1 rounded hover:bg-slate-100 text-slate-600" title="تكبير المعاينة">
-            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg>
           </button>
         </div>
       </div>
@@ -502,18 +503,18 @@
             <!-- Empty State Overlay -->
             <div id="empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
               <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3 border border-blue-100">
-                <i data-lucide="file-up" class="w-8 h-8"></i>
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></svg>
               </div>
-              <h3 class="text-base sm:text-lg font-extrabold text-slate-800 mb-1">اسحب الصور أو ملفات الـ PDF وأفلتها هنا</h3>
-              <p class="text-xs sm:text-sm text-slate-500 max-w-sm mb-4">استورد صفحات الـ PDF والصور، عدّل مقاسها بالمليمتر أو السنتيمتر على A4 و A3 و A5 و 32×48 سم، واحفظها كـ PDF 1:1 للطباعة من الفلاشة</p>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-800 mb-1">اختر الصور أو ملفات الـ PDF من جهازك</h3>
+              <p class="text-xs sm:text-sm text-slate-500 max-w-sm mb-4">استورد صفحات الـ PDF والصور، عدّل مقاسها بالمليمتر أو السنتيمتر على A4 و A3 و A5 و 32×48 سم، واحفظها كـ JPG أو PDF 1:1 للطباعة من الفلاشة</p>
               <div class="flex flex-wrap justify-center gap-2">
-                <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition">
-                  <i data-lucide="folder-open" class="w-4 h-4"></i>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                   <span>اختر صوراً أو ملفات PDF</span>
                   <input id="file-input-empty" type="file" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
                 </label>
-                <button id="btn-sample-empty" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
-                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                <button id="btn-sample-empty" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                  <svg class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
                   <span>نماذج تجريبية</span>
                 </button>
               </div>
@@ -528,7 +529,6 @@
       <!-- Drag Drop Highlight -->
       <div id="drag-overlay" class="hidden fixed inset-0 bg-blue-600/15 backdrop-blur-[2px] border-4 border-dashed border-blue-500 z-50 flex items-center justify-center pointer-events-none">
         <div class="bg-white px-6 py-4 rounded-2xl shadow-xl text-blue-700 font-bold text-lg flex items-center gap-2">
-          <i data-lucide="file-plus-2" class="w-6 h-6"></i>
           <span>أفلت الصور أو ملفات الـ PDF هنا</span>
         </div>
       </div>
@@ -543,7 +543,7 @@
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-            <i data-lucide="file-text" class="w-5 h-5"></i>
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
           </div>
           <div class="min-w-0">
             <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate" id="pdf-modal-title">استيراد صفحات ملف PDF</h3>
@@ -551,7 +551,7 @@
           </div>
         </div>
         <button id="btn-close-pdf-modal" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
         </button>
       </div>
 
@@ -566,9 +566,9 @@
         <div class="flex items-center gap-2">
           <label for="pdf-import-dpi" class="font-bold text-slate-700">جودة الاستيراد:</label>
           <select id="pdf-import-dpi" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
-            <option value="150">سريع 150 DPI (خفيف جداً للموبايل)</option>
-            <option value="300" selected>قياسي 300 DPI (ممتاز للطباعة)</option>
+            <option value="300" selected>قياسي 300 DPI (موصى به)</option>
             <option value="600">فائق 600 DPI (للنصوص الدقيقة)</option>
+            <option value="1200">أقصى دقة 1200 DPI</option>
           </select>
         </div>
       </div>
@@ -594,17 +594,17 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-lg transition-all no-print">
-    <span id="toast-msg"></span>
+  <div id="toast" class="fixed bottom-5 left-5 right-5 sm:right-auto sm:max-w-md z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl transition-all no-print">
+    <span id="toast-msg" class="leading-relaxed"></span>
   </div>
 
   <script>
-    // Configure PDF.js Worker
+    // Configure PDF.js Worker safely
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // Inline PWA Manifest & Service Worker Registration
+    // Inline PWA Manifest Registration
     (function setupPWA() {
       try {
         const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#2563eb"/><rect x="116" y="116" width="125" height="125" rx="22" fill="#ffffff"/><rect x="271" y="116" width="125" height="125" rx="22" fill="#93c5fd"/><rect x="116" y="271" width="125" height="125" rx="22" fill="#93c5fd"/><rect x="271" y="271" width="125" height="125" rx="22" fill="#ffffff"/></svg>`;
@@ -692,7 +692,7 @@
         showToast._t = setTimeout(() => {
           toast.classList.add('hidden');
           toast.classList.remove('flex');
-        }, 3400);
+        }, 4200);
       }
 
       function getPaperDimensionsMm() {
@@ -714,7 +714,7 @@
         let targetW = Math.round(mm.w * requestedPxPerMm);
         let targetH = Math.round(mm.h * requestedPxPerMm);
 
-        // Mobile Safe Render limits (4096px max side on mobile, 8192px on desktop) to prevent RAM crash
+        // Mobile Safe Render limits (4096px max side on mobile, 8192px on desktop)
         const isMobile = isMobileDevice();
         const MAX_DIM = isMobile ? 4096 : 8192;
         const MAX_AREA = isMobile ? 16777216 : 67108864;
@@ -745,28 +745,6 @@
         const warnEl = document.getElementById('dpi-warning');
         infoEl.textContent = `${metrics.canvasW} × ${metrics.canvasH} px${metrics.wasClamped ? ` (آمن: ${metrics.effectiveDpi} DPI)` : ''}`;
         warnEl.classList.toggle('hidden', !metrics.wasClamped);
-      }
-        if ((targetW * scaleDown) * (targetH * scaleDown) > MAX_AREA) {
-          scaleDown = Math.min(scaleDown, Math.sqrt(MAX_AREA / (targetW * targetH)));
-        }
-
-        const effectiveDpi = Math.round(state.dpi * scaleDown);
-        const pxPerMm = effectiveDpi / 25.4;
-        return {
-          canvasW: Math.round(mm.w * pxPerMm),
-          canvasH: Math.round(mm.h * pxPerMm),
-          pxPerMm,
-          effectiveDpi,
-          wasClamped: scaleDown < 0.99
-        };
-      }
-
-      function updateDpiInfo() {
-        const metrics = getSafeExportMetrics();
-        const infoEl = document.getElementById('dpi-px-info');
-        const warnEl = document.getElementById('dpi-warning');
-        infoEl.textContent = `${metrics.canvasW} × ${metrics.canvasH} px${metrics.wasClamped ? ` (فعلي ${metrics.effectiveDpi} DPI)` : ''}`;
-        warnEl.classList.toggle('hidden', state.dpi < 1200 && !metrics.wasClamped);
       }
 
       function getSheetPreviewPx() {
@@ -843,67 +821,134 @@
         const mm = getPaperDimensionsMm();
         const availW = Math.max(10, mm.w - state.marginMm * 2 - state.gapMm * (cols - 1));
         const availH = Math.max(10, mm.h - state.marginMm * 2 - state.gapMm * (rows - 1));
-            // Calculate scale for target DPI with mobile-safe memory cap
-            let scale = targetDpi / 72;
-            const maxAllowedSide = isMobileDevice() ? 2800 : 4800;
-            const maxSide = Math.max(origVp.width * scale, origVp.height * scale);
-            if (maxSide > maxAllowedSide) {
-              scale *= (maxAllowedSide / maxSide);
+        const cellW = availW / cols;
+        const cellH = availH / rows;
+
+        sheetItems.forEach((item, idx) => {
+          const r = Math.floor(idx / cols) % rows;
+          const c = idx % cols;
+          item.xMm = +(state.marginMm + c * (cellW + state.gapMm)).toFixed(2);
+          item.yMm = +(state.marginMm + r * (cellH + state.gapMm)).toFixed(2);
+          item.wMm = +cellW.toFixed(2);
+          item.hMm = +cellH.toFixed(2);
+        });
+      }
+
+      // Safely read File as DataURL (Android Capacitor WebView content:// safe)
+      function readFileAsDataUrlSafe(file) {
+        return new Promise((resolve) => {
+          try {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              if (e.target && e.target.result) {
+                resolve(e.target.result);
+              } else {
+                fallbackArrayBuffer();
+              }
+            };
+            reader.onerror = () => fallbackArrayBuffer();
+            reader.readAsDataURL(file);
+          } catch (err) {
+            fallbackArrayBuffer();
+          }
+
+          async function fallbackArrayBuffer() {
+            try {
+              const buf = await file.arrayBuffer();
+              const bytes = new Uint8Array(buf);
+              let binary = '';
+              const chunk = 0x8000;
+              for (let i = 0; i < bytes.length; i += chunk) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+              }
+              const mime = file.type || 'image/jpeg';
+              resolve(`data:${mime};base64,${btoa(binary)}`);
+            } catch (e) {
+              resolve(null);
             }
+          }
+        });
+      }
 
-            const viewport = page.getViewport({ scale });
+      // Downscale huge camera/gallery photos (>3600px) to prevent WebView RAM crash
+      function downscaleDataUrlIfNeeded(dataUrl, maxSide = 3600) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const natW = img.naturalWidth || img.width || 800;
+            const natH = img.naturalHeight || img.height || 600;
+            if (natW <= maxSide && natH <= maxSide) {
+              resolve({ src: dataUrl, imgEl: img, natW, natH });
+              return;
+            }
+            const scale = maxSide / Math.max(natW, natH);
+            const targetW = Math.round(natW * scale);
+            const targetH = Math.round(natH * scale);
             const canvas = document.createElement('canvas');
-            canvas.width = Math.round(viewport.width);
-            canvas.height = Math.round(viewport.height);
+            canvas.width = targetW;
+            canvas.height = targetH;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, targetW, targetH);
 
-            await page.render({ canvasContext: ctx, viewport }).promise;
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-
-            // Immediately free temporary PDF render canvas memory
+            const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.94);
             canvas.width = 0;
             canvas.height = 0;
 
-            await addItemFromDataUrl(dataUrl, `${activePdfFileName} - صـ${pNum}`, {
-              isPdf: true,
-              pdfPageNum: pNum,
-              physWMm,
-              physHMm
-            });
-            await new Promise((r) => setTimeout(r, 35));
-          }
-
-            const item = {
-              id: nextId++,
-              name: name || `عنصر ${nextId - 1}`,
-              src,
-              imgEl: img,
-              natW,
-              natH,
-              rotation: 0,
-              sheetIndex: state.currentSheet,
-              xMm: state.marginMm + ((state.images.length * 5) % 35),
-              yMm: state.marginMm + ((state.images.length * 5) % 35),
-              wMm,
-              hMm,
-              isPdf: Boolean(meta.isPdf),
-              pdfPageNum: meta.pdfPageNum || null
+            const resizedImg = new Image();
+            resizedImg.onload = () => {
+              resolve({ src: resizedDataUrl, imgEl: resizedImg, natW: targetW, natH: targetH });
             };
-            state.images.push(item);
-            state.selectedId = item.id;
-            resolve(item);
+            resizedImg.onerror = () => resolve({ src: dataUrl, imgEl: img, natW, natH });
+            resizedImg.src = resizedDataUrl;
           };
           img.onerror = () => resolve(null);
-          img.src = src;
+          img.src = dataUrl;
         });
+      }
+
+      async function addItemFromDataUrl(rawSrc, name, meta = {}) {
+        const prepared = await downscaleDataUrlIfNeeded(rawSrc, 3600);
+        if (!prepared) return null;
+
+        const { src, imgEl, natW, natH } = prepared;
+        const mm = getPaperDimensionsMm();
+        let wMm = meta.physWMm || Math.min(mm.w * 0.45, (natW / 300) * 25.4);
+        let hMm = meta.physHMm || (wMm * (natH / natW));
+        if (wMm < 20) {
+          wMm = 80;
+          hMm = +(80 * (natH / natW)).toFixed(2);
+        } else {
+          wMm = +wMm.toFixed(2);
+          hMm = +hMm.toFixed(2);
+        }
+
+        const item = {
+          id: nextId++,
+          name: name || `عنصر ${nextId - 1}`,
+          src,
+          imgEl,
+          natW,
+          natH,
+          rotation: 0,
+          sheetIndex: state.currentSheet,
+          xMm: state.marginMm + ((state.images.length * 5) % 35),
+          yMm: state.marginMm + ((state.images.length * 5) % 35),
+          wMm,
+          hMm,
+          isPdf: Boolean(meta.isPdf),
+          pdfPageNum: meta.pdfPageNum || null
+        };
+        state.images.push(item);
+        state.selectedId = item.id;
+        return item;
       }
 
       // PDF.js Handling
       async function openPdfImportModal(file) {
         if (!window.pdfjsLib) {
-          showToast('مكتبة قراءة الـ PDF قيد التحميل، يرجى المحاولة بعد ثوانٍ');
+          showToast('مكتبة قراءة الـ PDF غير متوفرة حالياً (تأكد من الاتصال بالإنترنت)');
           return;
         }
         try {
@@ -925,7 +970,6 @@
           grid.innerHTML = '';
           document.getElementById('pdf-modal').classList.remove('hidden');
 
-          // Render thumbnails sequentially
           for (let pageNum = 1; pageNum <= numPages; pageNum++) {
             const page = await activePdfDoc.getPage(pageNum);
             const viewport = page.getViewport({ scale: 0.45 });
@@ -935,10 +979,12 @@
             const ctx = canvas.getContext('2d');
             await page.render({ canvasContext: ctx, viewport }).promise;
 
-            // Calculate original page physical dimensions in mm (PDF points are 72 per inch)
             const origVp = page.getViewport({ scale: 1 });
             const origWMm = Math.round((origVp.width / 72) * 25.4);
             const origHMm = Math.round((origVp.height / 72) * 25.4);
+            const thumbDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            canvas.width = 0;
+            canvas.height = 0;
 
             const card = document.createElement('div');
             card.dataset.pageNum = pageNum;
@@ -949,7 +995,7 @@
                 <span class="text-slate-500 font-semibold" dir="ltr">${origWMm}×${origHMm} mm</span>
               </div>
               <div class="w-full aspect-[3/4] bg-slate-100 rounded-lg overflow-hidden flex items-center justify-center border border-slate-200">
-                <img src="${canvas.toDataURL('image/jpeg', 0.82)}" class="max-w-full max-h-full object-contain" />
+                <img src="${thumbDataUrl}" class="max-w-full max-h-full object-contain" />
               </div>
               <div class="pdf-check-badge absolute top-2 left-2 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">✓</div>
             `;
@@ -1007,11 +1053,11 @@
             const physWMm = (origVp.width / 72) * 25.4;
             const physHMm = (origVp.height / 72) * 25.4;
 
-            // Calculate scale for target DPI with memory safety cap (max 6000px per side per single imported page)
             let scale = targetDpi / 72;
+            const maxAllowedSide = isMobileDevice() ? 3000 : 5000;
             const maxSide = Math.max(origVp.width * scale, origVp.height * scale);
-            if (maxSide > 6000) {
-              scale *= (6000 / maxSide);
+            if (maxSide > maxAllowedSide) {
+              scale *= (maxAllowedSide / maxSide);
             }
 
             const viewport = page.getViewport({ scale });
@@ -1023,7 +1069,9 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             await page.render({ canvasContext: ctx, viewport }).promise;
-            const dataUrl = canvas.toDataURL('image/png');
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+            canvas.width = 0;
+            canvas.height = 0;
 
             await addItemFromDataUrl(dataUrl, `${activePdfFileName} - صـ${pNum}`, {
               isPdf: true,
@@ -1031,6 +1079,7 @@
               physWMm,
               physHMm
             });
+            await new Promise((r) => setTimeout(r, 30));
           }
 
           document.getElementById('pdf-modal').classList.add('hidden');
@@ -1048,9 +1097,15 @@
       }
 
       async function handleFiles(fileList) {
-        const files = Array.from(fileList);
-        const imageFiles = files.filter((f) => f.type.startsWith('image/'));
-        const pdfFiles = files.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        const imageFiles = files.filter((f) =>
+          (f.type && f.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(f.name || '')
+        );
+        const pdfFiles = files.filter((f) =>
+          f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')
+        );
 
         if (!imageFiles.length && !pdfFiles.length) {
           showToast('يرجى اختيار صور أو ملفات PDF صالحة');
@@ -1058,14 +1113,10 @@
         }
 
         if (imageFiles.length > 0) {
+          showToast(`جاري تحميل ${imageFiles.length} ${imageFiles.length === 1 ? 'صورة' : 'صور'}...`);
           let added = 0;
           for (const file of imageFiles) {
-            const dataUrl = await new Promise((res) => {
-              const reader = new FileReader();
-              reader.onload = (e) => res(e.target.result);
-              reader.onerror = () => res(null);
-              reader.readAsDataURL(file);
-            });
+            const dataUrl = await readFileAsDataUrlSafe(file);
             if (dataUrl) {
               const item = await addItemFromDataUrl(dataUrl, file.name, { isPdf: false });
               if (item) added++;
@@ -1073,7 +1124,9 @@
           }
           if (added > 0) {
             renderAll();
-            showToast(`تمت إضافة ${added} ${added === 1 ? 'صورة' : 'صور'}`);
+            showToast(`تمت إضافة ${added} ${added === 1 ? 'صورة' : 'صور'} بنجاح`);
+          } else {
+            showToast('تعذر قراءة الصورة المختارة، جرب صورة أخرى');
           }
         }
 
@@ -1175,19 +1228,17 @@
             </div>
             <div class="flex items-center gap-0.5 shrink-0">
               <button type="button" data-action="rotate" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-blue-600 transition" title="تدوير 90°">
-                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
               </button>
               <button type="button" data-action="dup" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-emerald-600 transition" title="تكرار العنصر">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
               </button>
               <button type="button" data-action="del" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-rose-600 transition" title="حذف">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
               </button>
             </div>
           </div>
         `).join('');
-
-        if (window.lucide) lucide.createIcons();
       }
 
       function appendCropMarksPreview(container, xPx, yPx, wPx, hPx) {
@@ -1478,12 +1529,73 @@
         } catch (e) { /* Ignore */ }
       }
 
-      async function saveOrShareBlob(blob, filename, mimeType) {
+      function blobToBase64Pure(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = reader.result || '';
+            const idx = res.indexOf(',');
+            resolve(idx !== -1 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      // Native Capacitor Filesystem + Share OR Standard Browser Download
+      async function saveOrShareFile(blob, filename, mimeType) {
         if (!blob) {
           showToast('تعذر إنشاء الملف، جرب تقليل الدقة');
           return;
         }
-        // Trigger direct download immediately
+
+        const cap = window.Capacitor;
+        const capPlugins = cap && cap.Plugins ? cap.Plugins : null;
+
+        // 1. Native Android Capacitor Filesystem + Share Path
+        if (capPlugins && capPlugins.Filesystem) {
+          try {
+            const base64Data = await blobToBase64Pure(blob);
+            const folderPath = `Dameg-Print/${filename}`;
+            let savedUri = null;
+            let savedLocationLabel = 'المستندات / Dameg-Print';
+
+            try {
+              const writeRes = await capPlugins.Filesystem.writeFile({
+                path: folderPath,
+                data: base64Data,
+                directory: 'DOCUMENTS',
+                recursive: true
+              });
+              savedUri = writeRes.uri;
+            } catch (docErr) {
+              const cacheRes = await capPlugins.Filesystem.writeFile({
+                path: filename,
+                data: base64Data,
+                directory: 'CACHE',
+                recursive: true
+              });
+              savedUri = cacheRes.uri;
+              savedLocationLabel = 'ذاكرة التطبيق المؤقتة';
+            }
+
+            showToast(`تم الحفظ في ${savedLocationLabel}: ${filename}`);
+
+            if (capPlugins.Share && savedUri) {
+              await capPlugins.Share.share({
+                title: filename,
+                url: savedUri,
+                dialogTitle: 'حفظ أو مشاركة ملف الطباعة'
+              });
+            }
+            return;
+          } catch (capErr) {
+            console.error('Capacitor save error:', capErr);
+            // Fall through to standard browser method if Capacitor plugin throws
+          }
+        }
+
+        // 2. Standard Desktop / Mobile Browser Download + Web Share
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1491,9 +1603,8 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        setTimeout(() => URL.revokeObjectURL(url), 4500);
 
-        // Offer native share sheet on mobile devices if supported
         if (isMobileDevice() && navigator.share && navigator.canShare) {
           try {
             const file = new File([blob], filename, { type: mimeType });
@@ -1504,148 +1615,36 @@
               });
             }
           } catch (err) {
-            // User cancelled share sheet or unsupported; file already downloaded
+            // User dismissed share sheet; file already downloaded
           }
         }
       }
 
       // Event Listeners: Files & Samples
       document.getElementById('file-input').addEventListener('change', (e) => {
-        if (e.target.files.length) handleFiles(e.target.files);
+        if (e.target.files && e.target.files.length) handleFiles(e.target.files);
         e.target.value = '';
       });
       document.getElementById('file-input-empty').addEventListener('change', (e) => {
-        if (e.target.files.length) handleFiles(e.target.files);
+        if (e.target.files && e.target.files.length) handleFiles(e.target.files);
         e.target.value = '';
       });
 
-      document.getElementById('btn-sample').addEventListener('click', addSampleImages);
       document.getElementById('btn-sample-empty').addEventListener('click', addSampleImages);
 
-      // Download standalone index.html for GitHub / PWA
-      document.getElementById('btn-download-app').addEventListener('click', () => {
+      // Download standalone index.html for GitHub
+      document.getElementById('btn-download-app').addEventListener('click', async () => {
         const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        saveOrShareBlob(blob, 'index.html', 'text/html');
-        showToast('تم تحميل ملف index.html لرفعه على GitHub');
-      });
-      // Export Current Sheet as Fast High-Quality JPG
-      document.getElementById('btn-export-jpg').addEventListener('click', () => {
-        if (!state.images.length) {
-          showToast('أضف صورة أو ملف PDF أولاً');
-          return;
-        }
-        showToast('جاري حفظ صورة JPG سريعة وعالية الجودة...');
-        setTimeout(() => {
-          let canvasRef = null;
-          try {
-            const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
-            canvasRef = canvas;
-            const mm = getPaperDimensionsMm();
-            canvas.toBlob(async (blob) => {
-              releaseCanvasMemory(canvasRef);
-              await saveOrShareBlob(
-                blob,
-                `print-sheet${state.currentSheet + 1}-${mm.w}x${mm.h}mm-${metrics.effectiveDpi}dpi.jpg`,
-                'image/jpeg'
-              );
-              showToast(`تم حفظ JPG بنجاح (${metrics.effectiveDpi} DPI)`);
-            }, 'image/jpeg', 0.95);
-          } catch (err) {
-            releaseCanvasMemory(canvasRef);
-            console.error(err);
-            showToast('حدث خطأ أثناء الحفظ، جرب دقة 300 DPI');
-          }
-        }, 40);
+        await saveOrShareFile(blob, 'index.html', 'text/html');
+        showToast('تم تجهيز ملف index.html لرفعه على GitHub');
       });
 
-      // Export Current Sheet as PNG
-      document.getElementById('btn-export-png').addEventListener('click', () => {
-        if (!state.images.length) {
-          showToast('أضف صورة أو ملف PDF أولاً');
-          return;
-        }
-        showToast('جاري تجهيز صورة PNG...');
-        setTimeout(() => {
-          let canvasRef = null;
-          try {
-            const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
-            canvasRef = canvas;
-            const mm = getPaperDimensionsMm();
-            canvas.toBlob(async (blob) => {
-              releaseCanvasMemory(canvasRef);
-              await saveOrShareBlob(
-                blob,
-                `print-sheet${state.currentSheet + 1}-${mm.w}x${mm.h}mm-${metrics.effectiveDpi}dpi.png`,
-                'image/png'
-              );
-              showToast(`تم حفظ PNG بدقة ${metrics.effectiveDpi} DPI بنجاح`);
-            }, 'image/png');
-          } catch (err) {
-            releaseCanvasMemory(canvasRef);
-            console.error(err);
-            showToast('ذاكرة الجهاز ممتلئة، استخدم زر حفظ JPG السريع');
-          }
-        }, 40);
-      });
-
-      // Export All Sheets as Lightweight Multi-Page 1:1 Physical PDF for Mobile & USB Printing
-      document.getElementById('btn-export-pdf').addEventListener('click', async () => {
-        if (!state.images.length) {
-          showToast('أضف صورة أو ملف PDF أولاً');
-          return;
-        }
-        const totalSheets = getTotalSheets();
-        const btnPdf = document.getElementById('btn-export-pdf');
-        btnPdf.disabled = true;
-        showToast(`جاري بناء ملف PDF (${totalSheets} ${totalSheets === 1 ? 'ورقة' : 'أوراق'})...`);
-
-        await new Promise((r) => setTimeout(r, 50));
-
-        try {
-          const mm = getPaperDimensionsMm();
-          const { jsPDF } = window.jspdf;
-          const pdf = new jsPDF({
-            orientation: mm.w > mm.h ? 'landscape' : 'portrait',
-            unit: 'mm',
-            format: [mm.w, mm.h],
-            compress: true
-          });
-
-          let usedDpi = state.dpi;
-          for (let s = 0; s < totalSheets; s++) {
-            if (totalSheets > 1) {
-              showToast(`معالجة ورقة ${s + 1} من ${totalSheets}...`);
-            }
-            if (s > 0) {
-              pdf.addPage([mm.w, mm.h], mm.w > mm.h ? 'landscape' : 'portrait');
-            }
-
-            const { canvas, metrics } = renderExportCanvasForSheet(s);
-            usedDpi = metrics.effectiveDpi;
-
-            // Convert canvas to compressed JPEG (0.90) to keep PDF lightweight and prevent mobile memory crashes
-            const imgData = canvas.toDataURL('image/jpeg', 0.90);
-            releaseCanvasMemory(canvas);
-
-            pdf.addImage(imgData, 'JPEG', 0, 0, mm.w, mm.h, undefined, 'FAST');
-
-            // Give mobile browser 50ms between pages to reclaim RAM
-            await new Promise((r) => setTimeout(r, 50));
-          }
-
-          const pdfBlob = pdf.output('blob');
-          await saveOrShareBlob(
-            pdfBlob,
-            `print-ready-${mm.w}x${mm.h}mm-${usedDpi}dpi.pdf`,
-            'application/pdf'
-          );
-          showToast(`تم حفظ PDF (${totalSheets} ورقة) بمقاس ${mm.w}×${mm.h} مم بنجاح`);
-        } catch (err) {
-          console.error(err);
-          showToast('تعذر حفظ PDF بسبب ضغط الذاكرة، جرب دقة 300 DPI أو حفظ JPG');
-        } finally {
-          btnPdf.disabled = false;
+      // Multi-page Sheet Navigation
+      document.getElementById('btn-prev-sheet').addEventListener('click', () => {
+        if (state.currentSheet > 0) {
+          state.currentSheet--;
+          renderSheet();
         }
       });
       document.getElementById('btn-next-sheet').addEventListener('click', () => {
@@ -1987,6 +1986,33 @@
         renderSheet();
       });
 
+      // PDF Modal Controls
+      document.getElementById('btn-close-pdf-modal').addEventListener('click', () => {
+        document.getElementById('pdf-modal').classList.add('hidden');
+        activePdfDoc = null;
+      });
+      document.getElementById('btn-pdf-select-all').addEventListener('click', () => {
+        if (!activePdfDoc) return;
+        for (let i = 1; i <= activePdfDoc.numPages; i++) pdfSelectedPages.add(i);
+        document.querySelectorAll('.pdf-page-card').forEach((card) => {
+          card.classList.add('border-blue-600');
+          card.classList.remove('border-slate-200', 'opacity-70');
+          card.querySelector('.pdf-check-badge').classList.remove('hidden');
+        });
+        updatePdfSelectedCountLabel();
+      });
+      document.getElementById('btn-pdf-deselect-all').addEventListener('click', () => {
+        pdfSelectedPages.clear();
+        document.querySelectorAll('.pdf-page-card').forEach((card) => {
+          card.classList.remove('border-blue-600');
+          card.classList.add('border-slate-200', 'opacity-70');
+          card.querySelector('.pdf-check-badge').classList.add('hidden');
+        });
+        updatePdfSelectedCountLabel();
+      });
+      document.getElementById('btn-pdf-import-selected').addEventListener('click', () => importSelectedPdfPages(false));
+      document.getElementById('btn-pdf-import-all').addEventListener('click', () => importSelectedPdfPages(true));
+
       // Sidebar List Actions
       imagesList.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-action]');
@@ -2124,59 +2150,122 @@
         }
       });
 
+      // Export Current Sheet as Fast High-Quality JPG
+      document.getElementById('btn-export-jpg').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة أو ملف PDF أولاً');
+          return;
+        }
+        showToast('جاري حفظ صورة JPG سريعة وعالية الجودة...');
+        setTimeout(() => {
+          let canvasRef = null;
+          try {
+            const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
+            canvasRef = canvas;
+            const mm = getPaperDimensionsMm();
+            canvas.toBlob(async (blob) => {
+              releaseCanvasMemory(canvasRef);
+              await saveOrShareFile(
+                blob,
+                `sheet_${state.currentSheet + 1}_${mm.w}x${mm.h}mm_${metrics.effectiveDpi}dpi.jpg`,
+                'image/jpeg'
+              );
+            }, 'image/jpeg', 0.95);
+          } catch (err) {
+            releaseCanvasMemory(canvasRef);
+            console.error(err);
+            showToast('حدث خطأ أثناء الحفظ، جرب دقة 300 DPI');
+          }
+        }, 40);
+      });
+
       // Export Current Sheet as PNG
       document.getElementById('btn-export-png').addEventListener('click', () => {
         if (!state.images.length) {
           showToast('أضف صورة أو ملف PDF أولاً');
           return;
         }
-        showToast('جاري تجهيز صورة PNG عالية الدقة...');
+        showToast('جاري تجهيز صورة PNG...');
         setTimeout(() => {
-          const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
-          const mm = getPaperDimensionsMm();
-          canvas.toBlob((blob) => {
-            downloadBlob(blob, `print-sheet${state.currentSheet + 1}-${mm.w}x${mm.h}mm-${metrics.effectiveDpi}dpi.png`);
-            showToast(`تم حفظ PNG بدقة ${metrics.effectiveDpi} DPI بنجاح`);
-          }, 'image/png');
+          let canvasRef = null;
+          try {
+            const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
+            canvasRef = canvas;
+            const mm = getPaperDimensionsMm();
+            canvas.toBlob(async (blob) => {
+              releaseCanvasMemory(canvasRef);
+              await saveOrShareFile(
+                blob,
+                `sheet_${state.currentSheet + 1}_${mm.w}x${mm.h}mm_${metrics.effectiveDpi}dpi.png`,
+                'image/png'
+              );
+            }, 'image/png');
+          } catch (err) {
+            releaseCanvasMemory(canvasRef);
+            console.error(err);
+            showToast('ذاكرة الجهاز ممتلئة، استخدم زر حفظ JPG السريع');
+          }
         }, 40);
       });
 
-      // Export All Sheets as Multi-Page 1:1 Physical PDF for USB Flash Drive Printing
-      document.getElementById('btn-export-pdf').addEventListener('click', () => {
+      // Export All Sheets as Lightweight Multi-Page 1:1 Physical PDF
+      document.getElementById('btn-export-pdf').addEventListener('click', async () => {
         if (!state.images.length) {
           showToast('أضف صورة أو ملف PDF أولاً');
           return;
         }
+        if (!window.jspdf) {
+          showToast('مكتبة PDF غير جاهزة، استخدم حفظ JPG أو تأكد من الاتصال');
+          return;
+        }
         const totalSheets = getTotalSheets();
-        showToast(`جاري بناء ملف PDF (${totalSheets} ${totalSheets === 1 ? 'ورقة' : 'أوراق'}) بمقاس 1:1 للفلاشة...`);
+        const btnPdf = document.getElementById('btn-export-pdf');
+        btnPdf.disabled = true;
+        showToast(`جاري بناء ملف PDF (${totalSheets} ${totalSheets === 1 ? 'ورقة' : 'أوراق'})...`);
 
-        setTimeout(() => {
-          try {
-            const mm = getPaperDimensionsMm();
-            const { jsPDF } = window.jspdf;
-            const pdf = new jsPDF({
-              orientation: mm.w > mm.h ? 'landscape' : 'portrait',
-              unit: 'mm',
-              format: [mm.w, mm.h],
-              compress: true
-            });
+        await new Promise((r) => setTimeout(r, 50));
 
-            let usedDpi = state.dpi;
-            for (let s = 0; s < totalSheets; s++) {
-              if (s > 0) pdf.addPage([mm.w, mm.h], mm.w > mm.h ? 'landscape' : 'portrait');
-              const { canvas, metrics } = renderExportCanvasForSheet(s);
-              usedDpi = metrics.effectiveDpi;
-              const imgData = canvas.toDataURL('image/jpeg', 0.96);
-              pdf.addImage(imgData, 'JPEG', 0, 0, mm.w, mm.h, undefined, 'FAST');
+        try {
+          const mm = getPaperDimensionsMm();
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({
+            orientation: mm.w > mm.h ? 'landscape' : 'portrait',
+            unit: 'mm',
+            format: [mm.w, mm.h],
+            compress: true
+          });
+
+          let usedDpi = state.dpi;
+          for (let s = 0; s < totalSheets; s++) {
+            if (totalSheets > 1) {
+              showToast(`معالجة ورقة ${s + 1} من ${totalSheets}...`);
+            }
+            if (s > 0) {
+              pdf.addPage([mm.w, mm.h], mm.w > mm.h ? 'landscape' : 'portrait');
             }
 
-            pdf.save(`print-ready-${mm.w}x${mm.h}mm-${usedDpi}dpi.pdf`);
-            showToast(`تم حفظ PDF (${totalSheets} ورقة) بمقاس ${mm.w}×${mm.h} مم (1:1) جاهز للفلاشة`);
-          } catch (err) {
-            console.error(err);
-            showToast('حدث خطأ أثناء التصدير، جرب خفض الدقة إلى 600 أو 300 DPI');
+            const { canvas, metrics } = renderExportCanvasForSheet(s);
+            usedDpi = metrics.effectiveDpi;
+
+            const imgData = canvas.toDataURL('image/jpeg', 0.90);
+            releaseCanvasMemory(canvas);
+
+            pdf.addImage(imgData, 'JPEG', 0, 0, mm.w, mm.h, undefined, 'FAST');
+            await new Promise((r) => setTimeout(r, 50));
           }
-        }, 60);
+
+          const pdfBlob = pdf.output('blob');
+          await saveOrShareFile(
+            pdfBlob,
+            `print_ready_${mm.w}x${mm.h}mm_${usedDpi}dpi.pdf`,
+            'application/pdf'
+          );
+        } catch (err) {
+          console.error(err);
+          showToast('تعذر حفظ PDF بسبب ضغط الذاكرة، جرب دقة 300 DPI أو حفظ JPG');
+        } finally {
+          btnPdf.disabled = false;
+        }
       });
 
       // Direct Print
@@ -2192,7 +2281,6 @@
       window.addEventListener('resize', renderSheet);
 
       renderAll();
-      if (window.lucide) lucide.createIcons();
     })();
   </script>
 </body>
