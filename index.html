@@ -122,26 +122,26 @@
         <input id="file-input" type="file" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
       </label>
 
-      <button id="btn-sample" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" title="إضافة نماذج تجريبية">
-        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
-        <span class="hidden lg:inline">نماذج تجريبية</span>
-      </button>
-
-      <button id="btn-download-app" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition" title="تحميل التطبيق كملف index.html مستقل">
-        <i data-lucide="smartphone" class="w-4 h-4"></i>
-        <span class="hidden xl:inline">نسخة التطبيق</span>
+      <button id="btn-download-app" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition" title="تحميل نسخة GitHub بصيغة index.html">
+        <i data-lucide="github" class="w-4 h-4"></i>
+        <span class="hidden xl:inline">تحميل نسخة GitHub</span>
       </button>
 
       <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
 
-      <button id="btn-export-png" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
-        <i data-lucide="image-down" class="w-4 h-4"></i>
-        <span>حفظ PNG</span>
+      <button id="btn-export-jpg" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ سريع بصيغة JPG خفيفة وعالية الجودة">
+        <i data-lucide="file-image" class="w-4 h-4"></i>
+        <span>حفظ JPG</span>
       </button>
 
       <button id="btn-export-pdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ PDF بالمقاس الحقيقي للطباعة من الفلاشة">
         <i data-lucide="file-check-2" class="w-4 h-4"></i>
         <span>حفظ PDF (1:1)</span>
+      </button>
+
+      <button id="btn-export-png" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ صورة PNG غير مضغوطة">
+        <i data-lucide="image-down" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">PNG</span>
       </button>
 
       <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition shadow-sm" title="طباعة مباشرة">
@@ -417,8 +417,8 @@
             <span>الأبعاد الناتجة:</span>
             <span id="dpi-px-info" class="font-bold text-slate-800" dir="ltr">2480 × 3508 px</span>
           </div>
-          <p id="dpi-warning" class="hidden text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-1.5 leading-relaxed">
-            حماية الذاكرة نشطة: عند الدقات الفائقة (1200/2400 DPI) يتم ضبط أقصى دقة آمنة للمتصفح تلقائياً مع الحفاظ الكامل على المقاس الفيزيائي 1:1.
+          <p id="dpi-warning" class="hidden text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-1.5 leading-relaxed">
+            حماية ذاكرة الجهاز نشطة: تم ضبط أقصى دقة آمنة للمتصفح تلقائياً لمنع التهنيج مع الحفاظ التام على المقاس الفيزيائي 1:1.
           </p>
         </div>
       </section>
@@ -566,9 +566,9 @@
         <div class="flex items-center gap-2">
           <label for="pdf-import-dpi" class="font-bold text-slate-700">جودة الاستيراد:</label>
           <select id="pdf-import-dpi" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
-            <option value="300" selected>قياسي 300 DPI (سريع وممتاز للطباعة)</option>
+            <option value="150">سريع 150 DPI (خفيف جداً للموبايل)</option>
+            <option value="300" selected>قياسي 300 DPI (ممتاز للطباعة)</option>
             <option value="600">فائق 600 DPI (للنصوص الدقيقة)</option>
-            <option value="1200">فائق جداً 1200 DPI (أقصى وضوح)</option>
           </select>
         </div>
       </div>
@@ -704,18 +704,48 @@
           : { w: base.h, h: base.w };
       }
 
+      function isMobileDevice() {
+        return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || window.innerWidth < 768;
+      }
+
       function getSafeExportMetrics() {
         const mm = getPaperDimensionsMm();
         const requestedPxPerMm = state.dpi / 25.4;
         let targetW = Math.round(mm.w * requestedPxPerMm);
         let targetH = Math.round(mm.h * requestedPxPerMm);
 
-        const MAX_DIM = 14500;
-        const MAX_AREA = 145000000;
+        // Mobile Safe Render limits (4096px max side on mobile, 8192px on desktop) to prevent RAM crash
+        const isMobile = isMobileDevice();
+        const MAX_DIM = isMobile ? 4096 : 8192;
+        const MAX_AREA = isMobile ? 16777216 : 67108864;
+
         let scaleDown = 1;
         if (targetW > MAX_DIM || targetH > MAX_DIM) {
           scaleDown = Math.min(MAX_DIM / targetW, MAX_DIM / targetH);
         }
+        if ((targetW * scaleDown) * (targetH * scaleDown) > MAX_AREA) {
+          scaleDown = Math.min(scaleDown, Math.sqrt(MAX_AREA / (targetW * targetH)));
+        }
+
+        const effectiveDpi = Math.max(72, Math.round(state.dpi * scaleDown));
+        const pxPerMm = effectiveDpi / 25.4;
+        return {
+          canvasW: Math.max(100, Math.round(mm.w * pxPerMm)),
+          canvasH: Math.max(100, Math.round(mm.h * pxPerMm)),
+          pxPerMm,
+          effectiveDpi,
+          wasClamped: scaleDown < 0.99,
+          isMobile
+        };
+      }
+
+      function updateDpiInfo() {
+        const metrics = getSafeExportMetrics();
+        const infoEl = document.getElementById('dpi-px-info');
+        const warnEl = document.getElementById('dpi-warning');
+        infoEl.textContent = `${metrics.canvasW} × ${metrics.canvasH} px${metrics.wasClamped ? ` (آمن: ${metrics.effectiveDpi} DPI)` : ''}`;
+        warnEl.classList.toggle('hidden', !metrics.wasClamped);
+      }
         if ((targetW * scaleDown) * (targetH * scaleDown) > MAX_AREA) {
           scaleDown = Math.min(scaleDown, Math.sqrt(MAX_AREA / (targetW * targetH)));
         }
@@ -813,36 +843,37 @@
         const mm = getPaperDimensionsMm();
         const availW = Math.max(10, mm.w - state.marginMm * 2 - state.gapMm * (cols - 1));
         const availH = Math.max(10, mm.h - state.marginMm * 2 - state.gapMm * (rows - 1));
-        const cellW = availW / cols;
-        const cellH = availH / rows;
-
-        sheetItems.forEach((item, idx) => {
-          const r = Math.floor(idx / cols) % rows;
-          const c = idx % cols;
-          item.xMm = +(state.marginMm + c * (cellW + state.gapMm)).toFixed(2);
-          item.yMm = +(state.marginMm + r * (cellH + state.gapMm)).toFixed(2);
-          item.wMm = +cellW.toFixed(2);
-          item.hMm = +cellH.toFixed(2);
-        });
-      }
-
-      function addItemFromDataUrl(src, name, meta = {}) {
-        return new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            const natW = img.naturalWidth || 800;
-            const natH = img.naturalHeight || 600;
-            const mm = getPaperDimensionsMm();
-
-            // If physical mm dimensions are provided (e.g. from PDF page), preserve real size if it fits, else scale nicely
-            let wMm, hMm;
-            if (meta.physWMm && meta.physHMm) {
-              wMm = +meta.physWMm.toFixed(2);
-              hMm = +meta.physHMm.toFixed(2);
-            } else {
-              wMm = +Math.min(100, mm.w * 0.48).toFixed(2);
-              hMm = +(wMm * (natH / natW)).toFixed(2);
+            // Calculate scale for target DPI with mobile-safe memory cap
+            let scale = targetDpi / 72;
+            const maxAllowedSide = isMobileDevice() ? 2800 : 4800;
+            const maxSide = Math.max(origVp.width * scale, origVp.height * scale);
+            if (maxSide > maxAllowedSide) {
+              scale *= (maxAllowedSide / maxSide);
             }
+
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(viewport.width);
+            canvas.height = Math.round(viewport.height);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+            // Immediately free temporary PDF render canvas memory
+            canvas.width = 0;
+            canvas.height = 0;
+
+            await addItemFromDataUrl(dataUrl, `${activePdfFileName} - صـ${pNum}`, {
+              isPdf: true,
+              pdfPageNum: pNum,
+              physWMm,
+              physHMm
+            });
+            await new Promise((r) => setTimeout(r, 35));
+          }
 
             const item = {
               id: nextId++,
@@ -1437,7 +1468,22 @@
         return { canvas, metrics };
       }
 
-      function downloadBlob(blob, filename) {
+      function releaseCanvasMemory(canvas) {
+        if (!canvas) return;
+        try {
+          const ctx = canvas.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.width = 0;
+          canvas.height = 0;
+        } catch (e) { /* Ignore */ }
+      }
+
+      async function saveOrShareBlob(blob, filename, mimeType) {
+        if (!blob) {
+          showToast('تعذر إنشاء الملف، جرب تقليل الدقة');
+          return;
+        }
+        // Trigger direct download immediately
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1445,7 +1491,22 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+        // Offer native share sheet on mobile devices if supported
+        if (isMobileDevice() && navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], filename, { type: mimeType });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: filename
+              });
+            }
+          } catch (err) {
+            // User cancelled share sheet or unsupported; file already downloaded
+          }
+        }
       }
 
       // Event Listeners: Files & Samples
@@ -1465,42 +1526,126 @@
       document.getElementById('btn-download-app').addEventListener('click', () => {
         const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        downloadBlob(blob, 'index.html');
-        showToast('تم تحميل ملف التطبيق index.html جاهزاً للرفع أو التشغيل');
+        saveOrShareBlob(blob, 'index.html', 'text/html');
+        showToast('تم تحميل ملف index.html لرفعه على GitHub');
+      });
+      // Export Current Sheet as Fast High-Quality JPG
+      document.getElementById('btn-export-jpg').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة أو ملف PDF أولاً');
+          return;
+        }
+        showToast('جاري حفظ صورة JPG سريعة وعالية الجودة...');
+        setTimeout(() => {
+          let canvasRef = null;
+          try {
+            const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
+            canvasRef = canvas;
+            const mm = getPaperDimensionsMm();
+            canvas.toBlob(async (blob) => {
+              releaseCanvasMemory(canvasRef);
+              await saveOrShareBlob(
+                blob,
+                `print-sheet${state.currentSheet + 1}-${mm.w}x${mm.h}mm-${metrics.effectiveDpi}dpi.jpg`,
+                'image/jpeg'
+              );
+              showToast(`تم حفظ JPG بنجاح (${metrics.effectiveDpi} DPI)`);
+            }, 'image/jpeg', 0.95);
+          } catch (err) {
+            releaseCanvasMemory(canvasRef);
+            console.error(err);
+            showToast('حدث خطأ أثناء الحفظ، جرب دقة 300 DPI');
+          }
+        }, 40);
       });
 
-      // PDF Modal Controls
-      document.getElementById('btn-close-pdf-modal').addEventListener('click', () => {
-        document.getElementById('pdf-modal').classList.add('hidden');
-        activePdfDoc = null;
+      // Export Current Sheet as PNG
+      document.getElementById('btn-export-png').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة أو ملف PDF أولاً');
+          return;
+        }
+        showToast('جاري تجهيز صورة PNG...');
+        setTimeout(() => {
+          let canvasRef = null;
+          try {
+            const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
+            canvasRef = canvas;
+            const mm = getPaperDimensionsMm();
+            canvas.toBlob(async (blob) => {
+              releaseCanvasMemory(canvasRef);
+              await saveOrShareBlob(
+                blob,
+                `print-sheet${state.currentSheet + 1}-${mm.w}x${mm.h}mm-${metrics.effectiveDpi}dpi.png`,
+                'image/png'
+              );
+              showToast(`تم حفظ PNG بدقة ${metrics.effectiveDpi} DPI بنجاح`);
+            }, 'image/png');
+          } catch (err) {
+            releaseCanvasMemory(canvasRef);
+            console.error(err);
+            showToast('ذاكرة الجهاز ممتلئة، استخدم زر حفظ JPG السريع');
+          }
+        }, 40);
       });
-      document.getElementById('btn-pdf-select-all').addEventListener('click', () => {
-        if (!activePdfDoc) return;
-        for (let i = 1; i <= activePdfDoc.numPages; i++) pdfSelectedPages.add(i);
-        document.querySelectorAll('.pdf-page-card').forEach((card) => {
-          card.classList.add('border-blue-600');
-          card.classList.remove('border-slate-200', 'opacity-70');
-          card.querySelector('.pdf-check-badge').classList.remove('hidden');
-        });
-        updatePdfSelectedCountLabel();
-      });
-      document.getElementById('btn-pdf-deselect-all').addEventListener('click', () => {
-        pdfSelectedPages.clear();
-        document.querySelectorAll('.pdf-page-card').forEach((card) => {
-          card.classList.remove('border-blue-600');
-          card.classList.add('border-slate-200', 'opacity-70');
-          card.querySelector('.pdf-check-badge').classList.add('hidden');
-        });
-        updatePdfSelectedCountLabel();
-      });
-      document.getElementById('btn-pdf-import-selected').addEventListener('click', () => importSelectedPdfPages(false));
-      document.getElementById('btn-pdf-import-all').addEventListener('click', () => importSelectedPdfPages(true));
 
-      // Multi-sheet Navigation
-      document.getElementById('btn-prev-sheet').addEventListener('click', () => {
-        if (state.currentSheet > 0) {
-          state.currentSheet--;
-          renderSheet();
+      // Export All Sheets as Lightweight Multi-Page 1:1 Physical PDF for Mobile & USB Printing
+      document.getElementById('btn-export-pdf').addEventListener('click', async () => {
+        if (!state.images.length) {
+          showToast('أضف صورة أو ملف PDF أولاً');
+          return;
+        }
+        const totalSheets = getTotalSheets();
+        const btnPdf = document.getElementById('btn-export-pdf');
+        btnPdf.disabled = true;
+        showToast(`جاري بناء ملف PDF (${totalSheets} ${totalSheets === 1 ? 'ورقة' : 'أوراق'})...`);
+
+        await new Promise((r) => setTimeout(r, 50));
+
+        try {
+          const mm = getPaperDimensionsMm();
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({
+            orientation: mm.w > mm.h ? 'landscape' : 'portrait',
+            unit: 'mm',
+            format: [mm.w, mm.h],
+            compress: true
+          });
+
+          let usedDpi = state.dpi;
+          for (let s = 0; s < totalSheets; s++) {
+            if (totalSheets > 1) {
+              showToast(`معالجة ورقة ${s + 1} من ${totalSheets}...`);
+            }
+            if (s > 0) {
+              pdf.addPage([mm.w, mm.h], mm.w > mm.h ? 'landscape' : 'portrait');
+            }
+
+            const { canvas, metrics } = renderExportCanvasForSheet(s);
+            usedDpi = metrics.effectiveDpi;
+
+            // Convert canvas to compressed JPEG (0.90) to keep PDF lightweight and prevent mobile memory crashes
+            const imgData = canvas.toDataURL('image/jpeg', 0.90);
+            releaseCanvasMemory(canvas);
+
+            pdf.addImage(imgData, 'JPEG', 0, 0, mm.w, mm.h, undefined, 'FAST');
+
+            // Give mobile browser 50ms between pages to reclaim RAM
+            await new Promise((r) => setTimeout(r, 50));
+          }
+
+          const pdfBlob = pdf.output('blob');
+          await saveOrShareBlob(
+            pdfBlob,
+            `print-ready-${mm.w}x${mm.h}mm-${usedDpi}dpi.pdf`,
+            'application/pdf'
+          );
+          showToast(`تم حفظ PDF (${totalSheets} ورقة) بمقاس ${mm.w}×${mm.h} مم بنجاح`);
+        } catch (err) {
+          console.error(err);
+          showToast('تعذر حفظ PDF بسبب ضغط الذاكرة، جرب دقة 300 DPI أو حفظ JPG');
+        } finally {
+          btnPdf.disabled = false;
         }
       });
       document.getElementById('btn-next-sheet').addEventListener('click', () => {
