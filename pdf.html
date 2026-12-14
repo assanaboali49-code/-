@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="مجهز الطباعة" />
+  <title>دامج الصور والـ PDF ومجهز الطباعة الاحترافي</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-main: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+    body {
+      font-family: var(--font-main);
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .workspace-bg {
+      background-color: #e2e8f0;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .free-item {
+      position: absolute;
+      user-select: none;
+      touch-action: none;
+      cursor: move;
+      box-sizing: border-box;
+    }
+    .free-item.selected {
+      outline: 2px solid #2563eb;
+      outline-offset: 1px;
+      z-index: 25;
+    }
+    .resize-handle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      border-radius: 9999px;
+      bottom: -7px;
+      left: -7px;
+      cursor: nesw-resize;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+      display: none;
+    }
+    .free-item.selected .resize-handle {
+      display: block;
+    }
+
+    .crop-mark {
+      position: absolute;
+      background-color: #0f172a;
+      pointer-events: none;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-area, #print-area * {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        transform: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .free-item.selected {
+        outline: none !important;
+      }
+      .resize-handle {
+        display: none !important;
+      }
+    }
+  </style>
+  <style id="dynamic-page-style"></style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 no-print">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+        <i data-lucide="printer" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">دامج الصور والـ PDF ومجهز الطباعة الاحترافي</h1>
+        <p class="text-[11px] text-slate-500 hidden md:block">استيراد وتعديل ملفات PDF والصور بالمقاس الحقيقي 1:1 للطباعة المباشرة من الفلاشة</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+        <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+        <span>إضافة صور أو PDF</span>
+        <input id="file-input" type="file" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
+      </label>
+
+      <button id="btn-sample" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" title="إضافة نماذج تجريبية">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+        <span class="hidden lg:inline">نماذج تجريبية</span>
+      </button>
+
+      <button id="btn-download-app" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition" title="تحميل التطبيق كملف index.html مستقل">
+        <i data-lucide="smartphone" class="w-4 h-4"></i>
+        <span class="hidden xl:inline">نسخة التطبيق</span>
+      </button>
+
+      <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+      <button id="btn-export-png" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+        <i data-lucide="image-down" class="w-4 h-4"></i>
+        <span>حفظ PNG</span>
+      </button>
+
+      <button id="btn-export-pdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition shadow-sm" title="حفظ PDF بالمقاس الحقيقي للطباعة من الفلاشة">
+        <i data-lucide="file-check-2" class="w-4 h-4"></i>
+        <span>حفظ PDF (1:1)</span>
+      </button>
+
+      <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition shadow-sm" title="طباعة مباشرة">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+
+    <!-- Controls Sidebar -->
+    <aside class="w-full lg:w-[400px] bg-white border-b lg:border-b-0 lg:border-l border-slate-200 p-4 space-y-5 overflow-y-auto no-print shrink-0">
+
+      <!-- 1. Paper Size & Orientation -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="file" class="w-4 h-4 text-blue-600"></i>
+            1. مقاس الورقة / الفرخ
+          </h2>
+          <span id="paper-dim-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">210 × 297 مم</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-paper="A4" class="paper-btn py-2 px-1.5 rounded-lg border text-xs font-bold transition flex flex-col items-center justify-center border-blue-600 bg-blue-50 text-blue-700">
+            <span>A4 (ش4)</span>
+            <span class="text-[10px] font-normal opacity-80">210×297 مم</span>
+          </button>
+          <button type="button" data-paper="A3" class="paper-btn py-2 px-1.5 rounded-lg border text-xs font-bold transition flex flex-col items-center justify-center border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <span>A3 (ش3)</span>
+            <span class="text-[10px] font-normal opacity-80">297×420 مم</span>
+          </button>
+          <button type="button" data-paper="A5" class="paper-btn py-2 px-1.5 rounded-lg border text-xs font-bold transition flex flex-col items-center justify-center border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <span>A5 (ش5)</span>
+            <span class="text-[10px] font-normal opacity-80">148×210 مم</span>
+          </button>
+          <button type="button" data-paper="A6" class="paper-btn py-2 px-1.5 rounded-lg border text-xs font-bold transition flex flex-col items-center justify-center border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <span>A6 (ش6)</span>
+            <span class="text-[10px] font-normal opacity-80">105×148 مم</span>
+          </button>
+          <button type="button" data-paper="32x48" class="paper-btn py-2 px-1.5 rounded-lg border text-xs font-bold transition flex flex-col items-center justify-center border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <span>فرخ 32×48</span>
+            <span class="text-[10px] font-normal opacity-80">320×480 مم</span>
+          </button>
+          <button type="button" data-paper="SRA3" class="paper-btn py-2 px-1.5 rounded-lg border text-xs font-bold transition flex flex-col items-center justify-center border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <span>SRA3 33×48.7</span>
+            <span class="text-[10px] font-normal opacity-80">330×487 مم</span>
+          </button>
+        </div>
+
+        <button type="button" data-paper="CUSTOM" class="paper-btn w-full py-1.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1.5 border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+          <i data-lucide="scaling" class="w-3.5 h-3.5 text-blue-600"></i>
+          <span>مقاس مخصص (Custom Size)</span>
+        </button>
+
+        <!-- Custom Paper Dimensions -->
+        <div id="custom-paper-box" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">أبعاد الورقة المخصصة:</span>
+            <select id="custom-paper-unit" class="text-xs font-bold border border-slate-200 rounded-md px-2 py-0.5 bg-white">
+              <option value="mm">ملليمتر (mm)</option>
+              <option value="cm" selected>سنتيمتر (cm)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">العرض</label>
+              <input id="custom-paper-w" type="number" step="0.1" min="1" value="32" class="w-full px-2.5 py-1 text-sm font-bold border border-slate-200 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">الارتفاع</label>
+              <input id="custom-paper-h" type="number" step="0.1" min="1" value="48" class="w-full px-2.5 py-1 text-sm font-bold border border-slate-200 rounded-lg bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Orientation -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-orient="portrait" class="orient-btn py-1.5 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 border-blue-600 bg-blue-50 text-blue-700">
+            <i data-lucide="rectangle-vertical" class="w-4 h-4"></i>
+            <span>عمودي (Portrait)</span>
+          </button>
+          <button type="button" data-orient="landscape" class="orient-btn py-1.5 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <i data-lucide="rectangle-horizontal" class="w-4 h-4"></i>
+            <span>أفقي (Landscape)</span>
+          </button>
+        </div>
+      </section>
+
+      <hr class="border-slate-100" />
+
+      <!-- 2. Layout & Exact Item Sizing -->
+      <section class="space-y-3">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-blue-600"></i>
+          2. نظام الترتيب ومقاس العناصر
+        </h2>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="mode-grid" class="py-1.5 px-2 rounded-lg text-xs font-bold transition bg-white text-blue-700 shadow-sm">
+            شبكة تلقائية (Grid)
+          </button>
+          <button type="button" id="mode-free" class="py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+            مقاس دقيق / حر
+          </button>
+        </div>
+
+        <!-- Grid Mode Controls -->
+        <div id="grid-controls" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">تقسيم الشبكة السريع (في الورقة الواحدة)</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-grid="auto" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-blue-600 bg-blue-50 text-blue-700">تلقائي</button>
+              <button type="button" data-grid="1x2" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">2</button>
+              <button type="button" data-grid="2x2" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">4</button>
+              <button type="button" data-grid="2x3" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">6</button>
+              <button type="button" data-grid="2x4" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">8</button>
+              <button type="button" data-grid="3x3" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">9</button>
+              <button type="button" data-grid="3x4" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">12</button>
+              <button type="button" data-grid="4x4" class="grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">16</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="input-cols" class="block text-[11px] font-semibold text-slate-600 mb-1">عدد الأعمدة</label>
+              <input id="input-cols" type="number" min="1" max="15" value="2" class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="input-rows" class="block text-[11px] font-semibold text-slate-600 mb-1">عدد الصفوف</label>
+              <input id="input-rows" type="number" min="1" max="15" value="2" class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">ملاءمة الصورة / صفحة الـ PDF داخل الخانة</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-fit="contain" class="fit-btn py-1.5 px-2 rounded-lg border text-xs font-semibold border-blue-600 bg-blue-50 text-blue-700">كاملة (بدون قص)</button>
+              <button type="button" data-fit="cover" class="fit-btn py-1.5 px-2 rounded-lg border text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50">ملء الإطار</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Free & Exact Sizing Controls -->
+        <div id="free-controls" class="hidden space-y-3">
+          <div id="selected-item-panel" class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-blue-900 flex items-center gap-1">
+                <i data-lucide="ruler" class="w-3.5 h-3.5 text-blue-600"></i>
+                مقاس العنصر المحدد
+              </span>
+              <select id="item-size-unit" class="text-[11px] font-bold border border-blue-200 rounded-md px-1.5 py-0.5 bg-white text-blue-800">
+                <option value="mm">مم (mm)</option>
+                <option value="cm" selected>سم (cm)</option>
+              </select>
+            </div>
+
+            <div id="no-selection-hint" class="text-[11px] text-blue-800/80 py-1">
+              اضغط على أي صورة أو صفحة PDF داخل الورقة لتعديل عرضها وارتفاعها بالمقاس الحقيقي.
+            </div>
+
+            <div id="item-dimensions-inputs" class="hidden space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">العرض (<span class="unit-lbl">سم</span>)</label>
+                  <input id="item-w-input" type="number" step="0.1" min="0.5" class="w-full px-2 py-1 text-sm font-bold border border-blue-200 rounded-lg bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">الارتفاع (<span class="unit-lbl">سم</span>)</label>
+                  <input id="item-h-input" type="number" step="0.1" min="0.5" class="w-full px-2 py-1 text-sm font-bold border border-blue-200 rounded-lg bg-white" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px]">
+                <label class="flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                  <input id="lock-aspect" type="checkbox" checked class="rounded text-blue-600" />
+                  <span>قفل نسبة الأبعاد</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-fit-page" class="text-emerald-700 font-bold hover:underline">ملء الورقة</button>
+                  <button type="button" id="btn-center-item" class="text-blue-700 font-bold hover:underline">توسيط</button>
+                </div>
+              </div>
+
+              <!-- Quick Print Presets -->
+              <div>
+                <span class="block text-[10px] font-bold text-slate-600 mb-1">مقاسات طباعة جاهزة للعنصر:</span>
+                <div class="grid grid-cols-3 gap-1">
+                  <button type="button" data-preset-w="90" data-preset-h="50" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">كارت 9×5 سم</button>
+                  <button type="button" data-preset-w="40" data-preset-h="60" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">صورة 4×6 سم</button>
+                  <button type="button" data-preset-w="35" data-preset-h="45" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">باسبور 3.5×4.5</button>
+                  <button type="button" data-preset-w="148" data-preset-h="210" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">فلاير A5</button>
+                  <button type="button" data-preset-w="105" data-preset-h="148" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">فلاير A6</button>
+                  <button type="button" data-preset-w="100" data-preset-h="150" class="item-preset-btn py-1 px-1 rounded bg-white hover:bg-blue-600 hover:text-white border border-blue-200 text-[10px] font-bold text-slate-700 transition">صورة 10×15</button>
+                </div>
+              </div>
+
+              <!-- Layer Order -->
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="btn-bring-front" class="py-1 px-2 rounded bg-white hover:bg-slate-100 border border-blue-200 text-[11px] font-bold text-slate-700">إحضار للأمام</button>
+                <button type="button" id="btn-send-back" class="py-1 px-2 rounded bg-white hover:bg-slate-100 border border-blue-200 text-[11px] font-bold text-slate-700">إرسال للخلف</button>
+              </div>
+
+              <!-- Step & Repeat / Fill Sheet -->
+              <button type="button" id="btn-step-repeat" class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
+                <i data-lucide="copy-plus" class="w-4 h-4"></i>
+                <span>ملء الفرخ بأقصى عدد من هذا المقاس</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="btn-auto-arrange" class="w-full py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            ترتيب جميع العناصر في الصفحة تلقائياً
+          </button>
+        </div>
+      </section>
+
+      <hr class="border-slate-100" />
+
+      <!-- 3. Margins, Crop Marks & Export Quality (300 - 2400 DPI) -->
+      <section class="space-y-3">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-600"></i>
+          3. الهوامش ودقة الطباعة (DPI)
+        </h2>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-600">هامش الورقة الخارجي</span>
+            <span id="val-margin" class="font-bold text-blue-700">5 مم</span>
+          </div>
+          <input id="range-margin" type="range" min="0" max="30" value="5" class="w-full accent-blue-600" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-600">المسافة بين العناصر / القص</span>
+            <span id="val-gap" class="font-bold text-blue-700">3 مم</span>
+          </div>
+          <input id="range-gap" type="range" min="0" max="25" value="3" class="w-full accent-blue-600" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="check-borders" type="checkbox" class="rounded text-blue-600 w-4 h-4" />
+            <span>إطار رفيع للعناصر</span>
+          </label>
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="check-cropmarks" type="checkbox" class="rounded text-blue-600 w-4 h-4" />
+            <span>علامات قص (Crop)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-600">لون خلفية الورقة:</span>
+          <div class="flex items-center gap-1.5">
+            <input id="color-bg" type="color" value="#ffffff" class="w-7 h-7 rounded cursor-pointer border border-slate-200 p-0.5" />
+            <button type="button" id="btn-reset-bg" class="text-[11px] text-slate-500 hover:text-slate-800 underline">أبيض</button>
+          </div>
+        </div>
+
+        <!-- DPI Selector 300 to 2400 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+          <label for="select-dpi" class="block text-xs font-bold text-slate-800">دقة التصدير (300 إلى 2400 DPI)</label>
+          <select id="select-dpi" class="w-full px-2.5 py-1.5 text-xs font-bold border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="300" selected>300 DPI — طباعة قياسية عالية الجودة (موصى به)</option>
+            <option value="600">600 DPI — طباعة فائقة الدقة للنصوص والكروت</option>
+            <option value="1200">1200 DPI — دقة احترافية فائقة</option>
+            <option value="2400">2400 DPI — أقصى دقة طباعة (Ultra HD)</option>
+          </select>
+          <div class="flex items-center justify-between text-[11px] text-slate-600 pt-0.5">
+            <span>الأبعاد الناتجة:</span>
+            <span id="dpi-px-info" class="font-bold text-slate-800" dir="ltr">2480 × 3508 px</span>
+          </div>
+          <p id="dpi-warning" class="hidden text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-1.5 leading-relaxed">
+            حماية الذاكرة نشطة: عند الدقات الفائقة (1200/2400 DPI) يتم ضبط أقصى دقة آمنة للمتصفح تلقائياً مع الحفاظ الكامل على المقاس الفيزيائي 1:1.
+          </p>
+        </div>
+      </section>
+
+      <hr class="border-slate-100" />
+
+      <!-- 4. Items List -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>
+            الصور وصفحات الـ PDF (<span id="img-count">0</span>)
+          </h2>
+          <button id="btn-clear-all" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 hidden">
+            مسح الكل
+          </button>
+        </div>
+        <div id="images-list" class="space-y-2 max-h-64 overflow-y-auto pl-1">
+          <p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            لم تتم إضافة صور أو ملفات PDF بعد
+          </p>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- Preview Workspace -->
+    <main id="drop-zone" class="flex-1 workspace-bg p-4 sm:p-6 flex flex-col items-center justify-center relative overflow-auto min-h-[540px]">
+
+      <!-- Top Workspace Bar: Info, Multi-Page Switcher & Zoom -->
+      <div class="mb-4 flex flex-wrap items-center justify-center gap-2.5 bg-white/95 backdrop-blur px-3.5 py-1.5 rounded-full shadow-sm border border-slate-200 text-xs no-print">
+        <span id="status-summary" class="font-bold text-slate-700">A4 عمودي (210×297 مم)</span>
+
+        <div class="h-3.5 w-px bg-slate-300"></div>
+
+        <!-- Multi-Page Navigation -->
+        <div class="flex items-center gap-1">
+          <button id="btn-prev-sheet" type="button" class="p-1 rounded-full hover:bg-slate-100 text-slate-600 disabled:opacity-40" title="الورقة السابقة">
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+          <span id="sheet-page-label" class="font-bold text-blue-700 px-1.5">ورقة 1 / 1</span>
+          <button id="btn-next-sheet" type="button" class="p-1 rounded-full hover:bg-slate-100 text-slate-600 disabled:opacity-40" title="الورقة التالية">
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btn-add-sheet" type="button" class="mr-1 px-2 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold border border-blue-200 transition hidden" title="إضافة ورقة جديدة في الوضع الحر">
+            + ورقة
+          </button>
+          <button id="btn-del-sheet" type="button" class="px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold border border-rose-200 transition hidden" title="حذف الورقة الحالية">
+            حذف الورقة
+          </button>
+        </div>
+
+        <div class="h-3.5 w-px bg-slate-300"></div>
+
+        <!-- Zoom Controls -->
+        <div class="flex items-center gap-1">
+          <button id="btn-zoom-out" type="button" class="p-1 rounded hover:bg-slate-100 text-slate-600" title="تصغير المعاينة">
+            <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+          </button>
+          <span id="zoom-label" class="font-bold text-slate-700 w-10 text-center">100%</span>
+          <button id="btn-zoom-in" type="button" class="p-1 rounded hover:bg-slate-100 text-slate-600" title="تكبير المعاينة">
+            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Paper Sheet Container with Dimension Rulers -->
+      <div class="flex flex-col items-center justify-center">
+        <!-- Top Width Indicator -->
+        <div id="ruler-top" class="mb-1.5 text-[11px] font-bold text-slate-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-slate-200 shadow-2xs no-print">
+          العرض: 210 مم (21.0 سم)
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Side Height Indicator -->
+          <div id="ruler-side" class="hidden sm:flex items-center justify-center text-[11px] font-bold text-slate-600 bg-white/80 px-1.5 py-2.5 rounded-full border border-slate-200 shadow-2xs no-print" style="writing-mode: vertical-rl;">
+            الارتفاع: 297 مم (29.7 سم)
+          </div>
+
+          <div id="print-area" class="relative shadow-2xl transition-all duration-200 overflow-hidden select-none border border-slate-300" style="background-color: #ffffff;">
+            <!-- Empty State Overlay -->
+            <div id="empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
+              <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3 border border-blue-100">
+                <i data-lucide="file-up" class="w-8 h-8"></i>
+              </div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-800 mb-1">اسحب الصور أو ملفات الـ PDF وأفلتها هنا</h3>
+              <p class="text-xs sm:text-sm text-slate-500 max-w-sm mb-4">استورد صفحات الـ PDF والصور، عدّل مقاسها بالمليمتر أو السنتيمتر على A4 و A3 و A5 و 32×48 سم، واحفظها كـ PDF 1:1 للطباعة من الفلاشة</p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition">
+                  <i data-lucide="folder-open" class="w-4 h-4"></i>
+                  <span>اختر صوراً أو ملفات PDF</span>
+                  <input id="file-input-empty" type="file" accept="image/*,application/pdf,.pdf" multiple class="hidden" />
+                </label>
+                <button id="btn-sample-empty" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                  <span>نماذج تجريبية</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Sheet Content -->
+            <div id="sheet-content" class="w-full h-full relative"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drag Drop Highlight -->
+      <div id="drag-overlay" class="hidden fixed inset-0 bg-blue-600/15 backdrop-blur-[2px] border-4 border-dashed border-blue-500 z-50 flex items-center justify-center pointer-events-none">
+        <div class="bg-white px-6 py-4 rounded-2xl shadow-xl text-blue-700 font-bold text-lg flex items-center gap-2">
+          <i data-lucide="file-plus-2" class="w-6 h-6"></i>
+          <span>أفلت الصور أو ملفات الـ PDF هنا</span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- PDF Import Modal -->
+  <div id="pdf-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate" id="pdf-modal-title">استيراد صفحات ملف PDF</h3>
+            <p class="text-xs text-slate-500" id="pdf-modal-subtitle">اختر الصفحات المطلوب تعديلها أو دمجها للطباعة</p>
+          </div>
+        </div>
+        <button id="btn-close-pdf-modal" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Toolbar -->
+      <div class="px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <button id="btn-pdf-select-all" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 transition">تحديد الكل</button>
+          <button id="btn-pdf-deselect-all" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 transition">إلغاء الكل</button>
+          <span id="pdf-selected-count" class="font-bold text-blue-700 px-2">تم تحديد 0 صفحة</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="pdf-import-dpi" class="font-bold text-slate-700">جودة الاستيراد:</label>
+          <select id="pdf-import-dpi" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+            <option value="300" selected>قياسي 300 DPI (سريع وممتاز للطباعة)</option>
+            <option value="600">فائق 600 DPI (للنصوص الدقيقة)</option>
+            <option value="1200">فائق جداً 1200 DPI (أقصى وضوح)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Thumbnails Grid -->
+      <div id="pdf-pages-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 bg-slate-100/70">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+        <div id="pdf-progress-text" class="text-xs font-bold text-blue-700"></div>
+        <div class="flex items-center gap-2 mr-auto">
+          <button id="btn-pdf-import-all" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition">
+            استيراد جميع الصفحات دفعة واحدة
+          </button>
+          <button id="btn-pdf-import-selected" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+            استيراد الصفحات المحددة
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-lg transition-all no-print">
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // Configure PDF.js Worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // Inline PWA Manifest & Service Worker Registration
+    (function setupPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#2563eb"/><rect x="116" y="116" width="125" height="125" rx="22" fill="#ffffff"/><rect x="271" y="116" width="125" height="125" rx="22" fill="#93c5fd"/><rect x="116" y="271" width="125" height="125" rx="22" fill="#93c5fd"/><rect x="271" y="271" width="125" height="125" rx="22" fill="#ffffff"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+        const manifestObj = {
+          name: 'دامج الصور والـ PDF ومجهز الطباعة',
+          short_name: 'مجهز الطباعة',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#f1f5f9',
+          theme_color: '#2563eb',
+          dir: 'rtl',
+          lang: 'ar',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(link);
+      } catch (e) { /* Ignore in restricted sandboxes */ }
+    })();
+
+    (function () {
+      const PAPER_MM = {
+        A4: { w: 210, h: 297, label: 'A4' },
+        A3: { w: 297, h: 420, label: 'A3' },
+        A5: { w: 148, h: 210, label: 'A5' },
+        A6: { w: 105, h: 148, label: 'A6' },
+        '32x48': { w: 320, h: 480, label: '32×48 سم' },
+        SRA3: { w: 330, h: 487, label: 'SRA3 33×48.7' },
+        CUSTOM: { w: 320, h: 480, label: 'مخصص' }
+      };
+
+      const state = {
+        paper: 'A4',
+        customWmm: 320,
+        customHmm: 480,
+        orientation: 'portrait',
+        mode: 'grid',
+        gridPreset: 'auto',
+        cols: 2,
+        rows: 2,
+        fit: 'contain',
+        marginMm: 5,
+        gapMm: 3,
+        showBorders: false,
+        showCropMarks: false,
+        bgColor: '#ffffff',
+        dpi: 300,
+        zoom: 1,
+        currentSheet: 0,
+        freeSheetCount: 1,
+        images: [], // { id, name, src, imgEl, natW, natH, rotation, xMm, yMm, wMm, hMm, sheetIndex, isPdf, pdfPageNum }
+        selectedId: null,
+        itemUnit: 'cm'
+      };
+
+      let nextId = 1;
+      let activePdfDoc = null;
+      let activePdfFileName = '';
+      let pdfSelectedPages = new Set();
+
+      const printArea = document.getElementById('print-area');
+      const sheetContent = document.getElementById('sheet-content');
+      const emptyOverlay = document.getElementById('empty-overlay');
+      const imagesList = document.getElementById('images-list');
+      const imgCount = document.getElementById('img-count');
+      const btnClearAll = document.getElementById('btn-clear-all');
+      const paperDimBadge = document.getElementById('paper-dim-badge');
+      const statusSummary = document.getElementById('status-summary');
+      const zoomLabel = document.getElementById('zoom-label');
+      const dynamicPageStyle = document.getElementById('dynamic-page-style');
+      const dragOverlay = document.getElementById('drag-overlay');
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 3400);
+      }
+
+      function getPaperDimensionsMm() {
+        const base = state.paper === 'CUSTOM'
+          ? { w: Math.max(10, state.customWmm), h: Math.max(10, state.customHmm) }
+          : PAPER_MM[state.paper];
+        return state.orientation === 'portrait'
+          ? { w: base.w, h: base.h }
+          : { w: base.h, h: base.w };
+      }
+
+      function getSafeExportMetrics() {
+        const mm = getPaperDimensionsMm();
+        const requestedPxPerMm = state.dpi / 25.4;
+        let targetW = Math.round(mm.w * requestedPxPerMm);
+        let targetH = Math.round(mm.h * requestedPxPerMm);
+
+        const MAX_DIM = 14500;
+        const MAX_AREA = 145000000;
+        let scaleDown = 1;
+        if (targetW > MAX_DIM || targetH > MAX_DIM) {
+          scaleDown = Math.min(MAX_DIM / targetW, MAX_DIM / targetH);
+        }
+        if ((targetW * scaleDown) * (targetH * scaleDown) > MAX_AREA) {
+          scaleDown = Math.min(scaleDown, Math.sqrt(MAX_AREA / (targetW * targetH)));
+        }
+
+        const effectiveDpi = Math.round(state.dpi * scaleDown);
+        const pxPerMm = effectiveDpi / 25.4;
+        return {
+          canvasW: Math.round(mm.w * pxPerMm),
+          canvasH: Math.round(mm.h * pxPerMm),
+          pxPerMm,
+          effectiveDpi,
+          wasClamped: scaleDown < 0.99
+        };
+      }
+
+      function updateDpiInfo() {
+        const metrics = getSafeExportMetrics();
+        const infoEl = document.getElementById('dpi-px-info');
+        const warnEl = document.getElementById('dpi-warning');
+        infoEl.textContent = `${metrics.canvasW} × ${metrics.canvasH} px${metrics.wasClamped ? ` (فعلي ${metrics.effectiveDpi} DPI)` : ''}`;
+        warnEl.classList.toggle('hidden', state.dpi < 1200 && !metrics.wasClamped);
+      }
+
+      function getSheetPreviewPx() {
+        const mm = getPaperDimensionsMm();
+        const maxBaseH = window.innerWidth < 640 ? 370 : 520;
+        const maxBaseW = window.innerWidth < 640 ? window.innerWidth - 48 : 640;
+        const scale = Math.min(maxBaseW / mm.w, maxBaseH / mm.h) * state.zoom;
+        return {
+          w: Math.round(mm.w * scale),
+          h: Math.round(mm.h * scale),
+          pxPerMm: scale
+        };
+      }
+
+      function updatePrintPageCSS() {
+        const mm = getPaperDimensionsMm();
+        dynamicPageStyle.textContent = `@media print { @page { size: ${mm.w}mm ${mm.h}mm; margin: 0; } }`;
+      }
+
+      function computeAutoGrid(count) {
+        if (count <= 1) return { cols: 1, rows: 1 };
+        if (count === 2) return state.orientation === 'portrait' ? { cols: 1, rows: 2 } : { cols: 2, rows: 1 };
+        if (count <= 4) return { cols: 2, rows: 2 };
+        if (count <= 6) return state.orientation === 'portrait' ? { cols: 2, rows: 3 } : { cols: 3, rows: 2 };
+        if (count <= 8) return state.orientation === 'portrait' ? { cols: 2, rows: 4 } : { cols: 4, rows: 2 };
+        if (count <= 9) return { cols: 3, rows: 3 };
+        if (count <= 12) return state.orientation === 'portrait' ? { cols: 3, rows: 4 } : { cols: 4, rows: 3 };
+        if (count <= 16) return { cols: 4, rows: 4 };
+        const cols = Math.ceil(Math.sqrt(count));
+        const rows = Math.ceil(count / cols);
+        return { cols, rows };
+      }
+
+      function getActiveGrid() {
+        if (state.gridPreset === 'auto') {
+          return computeAutoGrid(state.images.length);
+        }
+        return { cols: state.cols, rows: state.rows };
+      }
+
+      function getTotalSheets() {
+        if (state.images.length === 0) return 1;
+        if (state.mode === 'grid') {
+          const { cols, rows } = getActiveGrid();
+          const perPage = Math.max(1, cols * rows);
+          return Math.max(1, Math.ceil(state.images.length / perPage));
+        } else {
+          const maxItemSheet = state.images.reduce((m, it) => Math.max(m, (it.sheetIndex || 0) + 1), 1);
+          return Math.max(state.freeSheetCount, maxItemSheet);
+        }
+      }
+
+      function updateSheetNavigation() {
+        const total = getTotalSheets();
+        if (state.currentSheet >= total) state.currentSheet = total - 1;
+        if (state.currentSheet < 0) state.currentSheet = 0;
+
+        document.getElementById('sheet-page-label').textContent = `ورقة ${state.currentSheet + 1} / ${total}`;
+        document.getElementById('btn-prev-sheet').disabled = state.currentSheet <= 0;
+        document.getElementById('btn-next-sheet').disabled = state.currentSheet >= total - 1;
+
+        const isFree = state.mode === 'free';
+        document.getElementById('btn-add-sheet').classList.toggle('hidden', !isFree);
+        document.getElementById('btn-del-sheet').classList.toggle('hidden', !isFree || total <= 1);
+      }
+
+      function autoArrangeFreeformOnSheet(sheetIdx) {
+        const sheetItems = state.images.filter((it) => (it.sheetIndex || 0) === sheetIdx);
+        if (!sheetItems.length) return;
+        const { cols, rows } = state.gridPreset === 'auto'
+          ? computeAutoGrid(sheetItems.length)
+          : { cols: state.cols, rows: state.rows };
+
+        const mm = getPaperDimensionsMm();
+        const availW = Math.max(10, mm.w - state.marginMm * 2 - state.gapMm * (cols - 1));
+        const availH = Math.max(10, mm.h - state.marginMm * 2 - state.gapMm * (rows - 1));
+        const cellW = availW / cols;
+        const cellH = availH / rows;
+
+        sheetItems.forEach((item, idx) => {
+          const r = Math.floor(idx / cols) % rows;
+          const c = idx % cols;
+          item.xMm = +(state.marginMm + c * (cellW + state.gapMm)).toFixed(2);
+          item.yMm = +(state.marginMm + r * (cellH + state.gapMm)).toFixed(2);
+          item.wMm = +cellW.toFixed(2);
+          item.hMm = +cellH.toFixed(2);
+        });
+      }
+
+      function addItemFromDataUrl(src, name, meta = {}) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const natW = img.naturalWidth || 800;
+            const natH = img.naturalHeight || 600;
+            const mm = getPaperDimensionsMm();
+
+            // If physical mm dimensions are provided (e.g. from PDF page), preserve real size if it fits, else scale nicely
+            let wMm, hMm;
+            if (meta.physWMm && meta.physHMm) {
+              wMm = +meta.physWMm.toFixed(2);
+              hMm = +meta.physHMm.toFixed(2);
+            } else {
+              wMm = +Math.min(100, mm.w * 0.48).toFixed(2);
+              hMm = +(wMm * (natH / natW)).toFixed(2);
+            }
+
+            const item = {
+              id: nextId++,
+              name: name || `عنصر ${nextId - 1}`,
+              src,
+              imgEl: img,
+              natW,
+              natH,
+              rotation: 0,
+              sheetIndex: state.currentSheet,
+              xMm: state.marginMm + ((state.images.length * 5) % 35),
+              yMm: state.marginMm + ((state.images.length * 5) % 35),
+              wMm,
+              hMm,
+              isPdf: Boolean(meta.isPdf),
+              pdfPageNum: meta.pdfPageNum || null
+            };
+            state.images.push(item);
+            state.selectedId = item.id;
+            resolve(item);
+          };
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      // PDF.js Handling
+      async function openPdfImportModal(file) {
+        if (!window.pdfjsLib) {
+          showToast('مكتبة قراءة الـ PDF قيد التحميل، يرجى المحاولة بعد ثوانٍ');
+          return;
+        }
+        try {
+          showToast(`جاري قراءة ملف PDF: ${file.name}...`);
+          const arrayBuffer = await file.arrayBuffer();
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          activePdfDoc = await loadingTask.promise;
+          activePdfFileName = file.name.replace(/\.pdf$/i, '');
+          const numPages = activePdfDoc.numPages;
+
+          pdfSelectedPages = new Set();
+          for (let i = 1; i <= numPages; i++) pdfSelectedPages.add(i);
+
+          document.getElementById('pdf-modal-title').textContent = `ملف PDF: ${file.name} (${numPages} ${numPages === 1 ? 'صفحة' : 'صفحات'})`;
+          document.getElementById('pdf-progress-text').textContent = '';
+          updatePdfSelectedCountLabel();
+
+          const grid = document.getElementById('pdf-pages-grid');
+          grid.innerHTML = '';
+          document.getElementById('pdf-modal').classList.remove('hidden');
+
+          // Render thumbnails sequentially
+          for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+            const page = await activePdfDoc.getPage(pageNum);
+            const viewport = page.getViewport({ scale: 0.45 });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            // Calculate original page physical dimensions in mm (PDF points are 72 per inch)
+            const origVp = page.getViewport({ scale: 1 });
+            const origWMm = Math.round((origVp.width / 72) * 25.4);
+            const origHMm = Math.round((origVp.height / 72) * 25.4);
+
+            const card = document.createElement('div');
+            card.dataset.pageNum = pageNum;
+            card.className = 'pdf-page-card cursor-pointer rounded-xl border-2 border-blue-600 bg-white p-2 shadow-xs transition flex flex-col items-center relative';
+            card.innerHTML = `
+              <div class="w-full flex items-center justify-between mb-1.5 text-[11px]">
+                <span class="font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">صفحة ${pageNum}</span>
+                <span class="text-slate-500 font-semibold" dir="ltr">${origWMm}×${origHMm} mm</span>
+              </div>
+              <div class="w-full aspect-[3/4] bg-slate-100 rounded-lg overflow-hidden flex items-center justify-center border border-slate-200">
+                <img src="${canvas.toDataURL('image/jpeg', 0.82)}" class="max-w-full max-h-full object-contain" />
+              </div>
+              <div class="pdf-check-badge absolute top-2 left-2 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">✓</div>
+            `;
+            card.addEventListener('click', () => {
+              if (pdfSelectedPages.has(pageNum)) {
+                pdfSelectedPages.delete(pageNum);
+                card.classList.remove('border-blue-600');
+                card.classList.add('border-slate-200', 'opacity-70');
+                card.querySelector('.pdf-check-badge').classList.add('hidden');
+              } else {
+                pdfSelectedPages.add(pageNum);
+                card.classList.add('border-blue-600');
+                card.classList.remove('border-slate-200', 'opacity-70');
+                card.querySelector('.pdf-check-badge').classList.remove('hidden');
+              }
+              updatePdfSelectedCountLabel();
+            });
+            grid.appendChild(card);
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('تعذر قراءة ملف الـ PDF. تأكد أنه غير محمي بكلمة مرور.');
+        }
+      }
+
+      function updatePdfSelectedCountLabel() {
+        document.getElementById('pdf-selected-count').textContent = `تم تحديد ${pdfSelectedPages.size} صفحة`;
+      }
+
+      async function importSelectedPdfPages(importAll = false) {
+        if (!activePdfDoc) return;
+        const pagesToImport = importAll
+          ? Array.from({ length: activePdfDoc.numPages }, (_, i) => i + 1)
+          : Array.from(pdfSelectedPages).sort((a, b) => a - b);
+
+        if (!pagesToImport.length) {
+          showToast('يرجى تحديد صفحة واحدة على الأقل للاستيراد');
+          return;
+        }
+
+        const targetDpi = Number(document.getElementById('pdf-import-dpi').value) || 300;
+        const progressEl = document.getElementById('pdf-progress-text');
+        const btnSel = document.getElementById('btn-pdf-import-selected');
+        const btnAll = document.getElementById('btn-pdf-import-all');
+        btnSel.disabled = true;
+        btnAll.disabled = true;
+
+        try {
+          for (let i = 0; i < pagesToImport.length; i++) {
+            const pNum = pagesToImport[i];
+            progressEl.textContent = `جاري معالجة صفحة ${pNum} (${i + 1} من ${pagesToImport.length}) بدقة ${targetDpi} DPI...`;
+
+            const page = await activePdfDoc.getPage(pNum);
+            const origVp = page.getViewport({ scale: 1 });
+            const physWMm = (origVp.width / 72) * 25.4;
+            const physHMm = (origVp.height / 72) * 25.4;
+
+            // Calculate scale for target DPI with memory safety cap (max 6000px per side per single imported page)
+            let scale = targetDpi / 72;
+            const maxSide = Math.max(origVp.width * scale, origVp.height * scale);
+            if (maxSide > 6000) {
+              scale *= (6000 / maxSide);
+            }
+
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(viewport.width);
+            canvas.height = Math.round(viewport.height);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            const dataUrl = canvas.toDataURL('image/png');
+
+            await addItemFromDataUrl(dataUrl, `${activePdfFileName} - صـ${pNum}`, {
+              isPdf: true,
+              pdfPageNum: pNum,
+              physWMm,
+              physHMm
+            });
+          }
+
+          document.getElementById('pdf-modal').classList.add('hidden');
+          activePdfDoc = null;
+          renderAll();
+          showToast(`تم استيراد ${pagesToImport.length} صفحة PDF بنجاح`);
+        } catch (err) {
+          console.error(err);
+          showToast('حدث خطأ أثناء استيراد صفحات الـ PDF');
+        } finally {
+          btnSel.disabled = false;
+          btnAll.disabled = false;
+          progressEl.textContent = '';
+        }
+      }
+
+      async function handleFiles(fileList) {
+        const files = Array.from(fileList);
+        const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+        const pdfFiles = files.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+
+        if (!imageFiles.length && !pdfFiles.length) {
+          showToast('يرجى اختيار صور أو ملفات PDF صالحة');
+          return;
+        }
+
+        if (imageFiles.length > 0) {
+          let added = 0;
+          for (const file of imageFiles) {
+            const dataUrl = await new Promise((res) => {
+              const reader = new FileReader();
+              reader.onload = (e) => res(e.target.result);
+              reader.onerror = () => res(null);
+              reader.readAsDataURL(file);
+            });
+            if (dataUrl) {
+              const item = await addItemFromDataUrl(dataUrl, file.name, { isPdf: false });
+              if (item) added++;
+            }
+          }
+          if (added > 0) {
+            renderAll();
+            showToast(`تمت إضافة ${added} ${added === 1 ? 'صورة' : 'صور'}`);
+          }
+        }
+
+        if (pdfFiles.length > 0) {
+          await openPdfImportModal(pdfFiles[0]);
+        }
+      }
+
+      async function addSampleImages() {
+        const samples = [
+          { title: 'كارت شخصي 9×5', bg1: '#1d4ed8', bg2: '#3b82f6', label: '90 × 50 mm • 300 DPI', w: 900, h: 500, isPdf: false },
+          { title: 'مستند PDF صـ1', bg1: '#be123c', bg2: '#f43f5e', label: 'PDF Page • 1:1 Scale', w: 900, h: 1270, isPdf: true, pdfPageNum: 1 },
+          { title: 'ملصق منتج 3', bg1: '#047857', bg2: '#10b981', label: '32×48 / A3 / A4', w: 900, h: 600, isPdf: false },
+          { title: 'فلاير دعائي 4', bg1: '#6d28d9', bg2: '#8b5cf6', label: 'USB Print Ready', w: 900, h: 1270, isPdf: true, pdfPageNum: 2 }
+        ];
+        for (const s of samples) {
+          const c = document.createElement('canvas');
+          c.width = s.w;
+          c.height = s.h;
+          const ctx = c.getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, s.w, s.h);
+          grad.addColorStop(0, s.bg1);
+          grad.addColorStop(1, s.bg2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, s.w, s.h);
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(24, 24, s.w - 48, s.h - 48);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 52px Cairo, sans-serif';
+          ctx.fillText(s.title, s.w / 2, s.h / 2 - 10);
+          ctx.font = '600 28px Cairo, sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.fillText(s.label, s.w / 2, s.h / 2 + 52);
+
+          await addItemFromDataUrl(c.toDataURL('image/png'), s.title, {
+            isPdf: s.isPdf,
+            pdfPageNum: s.pdfPageNum
+          });
+        }
+        showToast('تمت إضافة نماذج صور وصفحات PDF تجريبية');
+        renderAll();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[m]);
+      }
+
+      function syncSelectedItemPanel() {
+        const noHint = document.getElementById('no-selection-hint');
+        const inputsBox = document.getElementById('item-dimensions-inputs');
+        const wInput = document.getElementById('item-w-input');
+        const hInput = document.getElementById('item-h-input');
+        const unitLbls = document.querySelectorAll('.unit-lbl');
+        const factor = state.itemUnit === 'cm' ? 0.1 : 1;
+
+        unitLbls.forEach((el) => (el.textContent = state.itemUnit === 'cm' ? 'سم' : 'مم'));
+
+        const item = state.images.find((x) => x.id === state.selectedId);
+        if (!item) {
+          noHint.classList.remove('hidden');
+          inputsBox.classList.add('hidden');
+          return;
+        }
+        noHint.classList.add('hidden');
+        inputsBox.classList.remove('hidden');
+
+        if (document.activeElement !== wInput) {
+          wInput.value = +(item.wMm * factor).toFixed(2);
+        }
+        if (document.activeElement !== hInput) {
+          hInput.value = +(item.hMm * factor).toFixed(2);
+        }
+      }
+
+      function renderSidebarList() {
+        imgCount.textContent = state.images.length;
+        btnClearAll.classList.toggle('hidden', state.images.length === 0);
+
+        if (state.images.length === 0) {
+          imagesList.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">لم تتم إضافة صور أو ملفات PDF بعد</p>`;
+          return;
+        }
+
+        imagesList.innerHTML = state.images.map((item, idx) => `
+          <div data-select-id="${item.id}" class="cursor-pointer flex items-center gap-2 p-2 rounded-xl border transition ${state.selectedId === item.id ? 'border-blue-500 bg-blue-50/70' : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'}">
+            <div class="relative shrink-0">
+              <img src="${item.src}" alt="" class="w-10 h-10 rounded-lg object-cover border border-slate-200 bg-white" />
+              ${item.isPdf ? `<span class="absolute -bottom-1 -right-1 px-1 rounded bg-rose-600 text-white text-[9px] font-extrabold leading-tight">PDF</span>` : ''}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-slate-800 truncate">${idx + 1}. ${escapeHtml(item.name)}</p>
+              <p class="text-[10px] text-slate-500">${(item.wMm / 10).toFixed(1)}×${(item.hMm / 10).toFixed(1)} سم • دوران ${item.rotation}°</p>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" data-action="rotate" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-blue-600 transition" title="تدوير 90°">
+                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-action="dup" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-emerald-600 transition" title="تكرار العنصر">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-action="del" data-id="${item.id}" class="p-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-rose-600 transition" title="حذف">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function appendCropMarksPreview(container, xPx, yPx, wPx, hPx) {
+        const len = 8;
+        const off = 2;
+        const marks = [
+          { l: xPx - len - off, t: yPx, w: len, h: 1 },
+          { l: xPx, t: yPx - len - off, w: 1, h: len },
+          { l: xPx + wPx + off, t: yPx, w: len, h: 1 },
+          { l: xPx + wPx, t: yPx - len - off, w: 1, h: len },
+          { l: xPx - len - off, t: yPx + hPx, w: len, h: 1 },
+          { l: xPx, t: yPx + hPx + off, w: 1, h: len },
+          { l: xPx + wPx + off, t: yPx + hPx, w: len, h: 1 },
+          { l: xPx + wPx, t: yPx + hPx + off, w: 1, h: len }
+        ];
+        marks.forEach((m) => {
+          const el = document.createElement('div');
+          el.className = 'crop-mark';
+          el.style.left = `${m.l}px`;
+          el.style.top = `${m.t}px`;
+          el.style.width = `${m.w}px`;
+          el.style.height = `${m.h}px`;
+          container.appendChild(el);
+        });
+      }
+
+      function renderSheet() {
+        updateSheetNavigation();
+        const mm = getPaperDimensionsMm();
+        const px = getSheetPreviewPx();
+
+        paperDimBadge.textContent = `${mm.w} × ${mm.h} مم (${(mm.w / 10).toFixed(1)}×${(mm.h / 10).toFixed(1)} سم)`;
+        document.getElementById('ruler-top').textContent = `العرض: ${mm.w} مم (${(mm.w / 10).toFixed(1)} سم)`;
+        document.getElementById('ruler-side').textContent = `الارتفاع: ${mm.h} مم (${(mm.h / 10).toFixed(1)} سم)`;
+
+        const paperName = state.paper === 'CUSTOM' ? 'مخصص' : PAPER_MM[state.paper].label;
+        statusSummary.textContent = `${paperName} ${state.orientation === 'portrait' ? 'عمودي' : 'أفقي'} (${mm.w}×${mm.h} مم)`;
+        zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+
+        updateDpiInfo();
+
+        printArea.style.width = `${px.w}px`;
+        printArea.style.height = `${px.h}px`;
+        printArea.style.backgroundColor = state.bgColor;
+
+        emptyOverlay.classList.toggle('hidden', state.images.length > 0);
+        sheetContent.innerHTML = '';
+
+        if (state.images.length === 0) return;
+
+        if (state.mode === 'grid') {
+          const { cols, rows } = getActiveGrid();
+          const padMm = state.marginMm;
+          const gapMm = state.gapMm;
+          const availW = Math.max(5, mm.w - padMm * 2 - gapMm * (cols - 1));
+          const availH = Math.max(5, mm.h - padMm * 2 - gapMm * (rows - 1));
+          const cellWMm = availW / cols;
+          const cellHMm = availH / rows;
+
+          const perPage = Math.max(1, cols * rows);
+          const startIdx = state.currentSheet * perPage;
+          const visibleImages = state.images.slice(startIdx, startIdx + perPage);
+
+          visibleImages.forEach((item, idx) => {
+            const r = Math.floor(idx / cols);
+            const c = idx % cols;
+            const xPx = (padMm + c * (cellWMm + gapMm)) * px.pxPerMm;
+            const yPx = (padMm + r * (cellHMm + gapMm)) * px.pxPerMm;
+            const wPx = cellWMm * px.pxPerMm;
+            const hPx = cellHMm * px.pxPerMm;
+
+            const cell = document.createElement('div');
+            cell.style.position = 'absolute';
+            cell.style.left = `${xPx}px`;
+            cell.style.top = `${yPx}px`;
+            cell.style.width = `${wPx}px`;
+            cell.style.height = `${hPx}px`;
+            cell.style.overflow = 'hidden';
+            cell.style.display = 'flex';
+            cell.style.alignItems = 'center';
+            cell.style.justifyContent = 'center';
+            if (state.showBorders) {
+              cell.style.border = '1px solid #94a3b8';
+            }
+
+            const img = document.createElement('img');
+            img.src = item.src;
+            img.alt = item.name;
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = state.fit;
+            if (item.rotation % 360 !== 0) {
+              img.style.transform = `rotate(${item.rotation}deg)`;
+            }
+            cell.appendChild(img);
+
+            if (item.isPdf) {
+              const badge = document.createElement('span');
+              badge.className = 'no-print absolute top-1 right-1 px-1.5 py-0.5 rounded bg-rose-600/90 text-white text-[9px] font-bold pointer-events-none';
+              badge.textContent = `PDF صـ${item.pdfPageNum || 1}`;
+              cell.appendChild(badge);
+            }
+
+            sheetContent.appendChild(cell);
+
+            if (state.showCropMarks) {
+              appendCropMarksPreview(sheetContent, xPx, yPx, wPx, hPx);
+            }
+          });
+        } else {
+          const sheetItems = state.images.filter((it) => (it.sheetIndex || 0) === state.currentSheet);
+          sheetItems.forEach((item) => {
+            const xPx = item.xMm * px.pxPerMm;
+            const yPx = item.yMm * px.pxPerMm;
+            const wPx = item.wMm * px.pxPerMm;
+            const hPx = item.hMm * px.pxPerMm;
+
+            const box = document.createElement('div');
+            box.className = `free-item ${state.selectedId === item.id ? 'selected' : ''}`;
+            box.dataset.id = item.id;
+            box.style.left = `${xPx}px`;
+            box.style.top = `${yPx}px`;
+            box.style.width = `${wPx}px`;
+            box.style.height = `${hPx}px`;
+            if (state.showBorders) {
+              box.style.border = '1px solid #94a3b8';
+            }
+
+            const img = document.createElement('img');
+            img.src = item.src;
+            img.alt = item.name;
+            img.draggable = false;
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = 'fill';
+            img.style.pointerEvents = 'none';
+            if (item.rotation % 360 !== 0) {
+              img.style.transform = `rotate(${item.rotation}deg)`;
+            }
+
+            box.appendChild(img);
+
+            if (item.isPdf) {
+              const badge = document.createElement('span');
+              badge.className = 'no-print absolute top-1 right-1 px-1.5 py-0.5 rounded bg-rose-600/90 text-white text-[9px] font-bold pointer-events-none';
+              badge.textContent = `PDF صـ${item.pdfPageNum || 1}`;
+              box.appendChild(badge);
+            }
+
+            const handle = document.createElement('div');
+            handle.className = 'resize-handle';
+            handle.dataset.id = item.id;
+            box.appendChild(handle);
+
+            sheetContent.appendChild(box);
+
+            if (state.showCropMarks) {
+              appendCropMarksPreview(sheetContent, xPx, yPx, wPx, hPx);
+            }
+          });
+        }
+      }
+
+      function renderAll() {
+        updatePrintPageCSS();
+        renderSidebarList();
+        syncSelectedItemPanel();
+        renderSheet();
+      }
+
+      function drawCropMarksCanvas(ctx, dx, dy, dw, dh, pxPerMm) {
+        const len = 4 * pxPerMm;
+        const off = 1 * pxPerMm;
+        ctx.save();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = Math.max(1, 0.25 * pxPerMm);
+        ctx.beginPath();
+        ctx.moveTo(dx - len - off, dy); ctx.lineTo(dx - off, dy);
+        ctx.moveTo(dx, dy - len - off); ctx.lineTo(dx, dy - off);
+        ctx.moveTo(dx + dw + off, dy); ctx.lineTo(dx + dw + len + off, dy);
+        ctx.moveTo(dx + dw, dy - len - off); ctx.lineTo(dx + dw, dy - off);
+        ctx.moveTo(dx - len - off, dy + dh); ctx.lineTo(dx - off, dy + dh);
+        ctx.moveTo(dx, dy + dh + off); ctx.lineTo(dx, dy + dh + len + off);
+        ctx.moveTo(dx + dw + off, dy + dh); ctx.lineTo(dx + dw + len + off, dy + dh);
+        ctx.moveTo(dx + dw, dy + dh + off); ctx.lineTo(dx + dw, dy + dh + len + off);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderExportCanvasForSheet(sheetIndex) {
+        const metrics = getSafeExportMetrics();
+        const { canvasW, canvasH, pxPerMm } = metrics;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        ctx.fillStyle = state.bgColor || '#ffffff';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        if (state.images.length === 0) return { canvas, metrics };
+
+        const drawRotatedImage = (item, dx, dy, dw, dh, fitMode) => {
+          const rot = ((item.rotation % 360) + 360) % 360;
+          const isSwap = rot === 90 || rot === 270;
+          const srcW = isSwap ? item.natH : item.natW;
+          const srcH = isSwap ? item.natW : item.natH;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(dx, dy, dw, dh);
+          ctx.clip();
+
+          let drawW, drawH;
+          if (fitMode === 'fill') {
+            drawW = isSwap ? dh : dw;
+            drawH = isSwap ? dw : dh;
+          } else {
+            const scaleContain = Math.min(dw / srcW, dh / srcH);
+            const scaleCover = Math.max(dw / srcW, dh / srcH);
+            const s = fitMode === 'cover' ? scaleCover : scaleContain;
+            drawW = item.natW * s;
+            drawH = item.natH * s;
+          }
+
+          const cx = dx + dw / 2;
+          const cy = dy + dh / 2;
+          ctx.translate(cx, cy);
+          ctx.rotate((rot * Math.PI) / 180);
+          ctx.drawImage(item.imgEl, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.restore();
+
+          if (state.showBorders) {
+            ctx.save();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = Math.max(1, pxPerMm * 0.25);
+            ctx.strokeRect(dx, dy, dw, dh);
+            ctx.restore();
+          }
+
+          if (state.showCropMarks) {
+            drawCropMarksCanvas(ctx, dx, dy, dw, dh, pxPerMm);
+          }
+        };
+
+        if (state.mode === 'grid') {
+          const { cols, rows } = getActiveGrid();
+          const pad = state.marginMm * pxPerMm;
+          const gap = state.gapMm * pxPerMm;
+          const availW = Math.max(10, canvasW - pad * 2 - gap * (cols - 1));
+          const availH = Math.max(10, canvasH - pad * 2 - gap * (rows - 1));
+          const cellW = availW / cols;
+          const cellH = availH / rows;
+
+          const perPage = Math.max(1, cols * rows);
+          const startIdx = sheetIndex * perPage;
+          state.images.slice(startIdx, startIdx + perPage).forEach((item, idx) => {
+            const r = Math.floor(idx / cols);
+            const c = idx % cols;
+            const dx = pad + c * (cellW + gap);
+            const dy = pad + r * (cellH + gap);
+            drawRotatedImage(item, dx, dy, cellW, cellH, state.fit);
+          });
+        } else {
+          const sheetItems = state.images.filter((it) => (it.sheetIndex || 0) === sheetIndex);
+          sheetItems.forEach((item) => {
+            const dx = item.xMm * pxPerMm;
+            const dy = item.yMm * pxPerMm;
+            const dw = item.wMm * pxPerMm;
+            const dh = item.hMm * pxPerMm;
+            drawRotatedImage(item, dx, dy, dw, dh, 'fill');
+          });
+        }
+
+        return { canvas, metrics };
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      // Event Listeners: Files & Samples
+      document.getElementById('file-input').addEventListener('change', (e) => {
+        if (e.target.files.length) handleFiles(e.target.files);
+        e.target.value = '';
+      });
+      document.getElementById('file-input-empty').addEventListener('change', (e) => {
+        if (e.target.files.length) handleFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-sample').addEventListener('click', addSampleImages);
+      document.getElementById('btn-sample-empty').addEventListener('click', addSampleImages);
+
+      // Download standalone index.html for GitHub / PWA
+      document.getElementById('btn-download-app').addEventListener('click', () => {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        downloadBlob(blob, 'index.html');
+        showToast('تم تحميل ملف التطبيق index.html جاهزاً للرفع أو التشغيل');
+      });
+
+      // PDF Modal Controls
+      document.getElementById('btn-close-pdf-modal').addEventListener('click', () => {
+        document.getElementById('pdf-modal').classList.add('hidden');
+        activePdfDoc = null;
+      });
+      document.getElementById('btn-pdf-select-all').addEventListener('click', () => {
+        if (!activePdfDoc) return;
+        for (let i = 1; i <= activePdfDoc.numPages; i++) pdfSelectedPages.add(i);
+        document.querySelectorAll('.pdf-page-card').forEach((card) => {
+          card.classList.add('border-blue-600');
+          card.classList.remove('border-slate-200', 'opacity-70');
+          card.querySelector('.pdf-check-badge').classList.remove('hidden');
+        });
+        updatePdfSelectedCountLabel();
+      });
+      document.getElementById('btn-pdf-deselect-all').addEventListener('click', () => {
+        pdfSelectedPages.clear();
+        document.querySelectorAll('.pdf-page-card').forEach((card) => {
+          card.classList.remove('border-blue-600');
+          card.classList.add('border-slate-200', 'opacity-70');
+          card.querySelector('.pdf-check-badge').classList.add('hidden');
+        });
+        updatePdfSelectedCountLabel();
+      });
+      document.getElementById('btn-pdf-import-selected').addEventListener('click', () => importSelectedPdfPages(false));
+      document.getElementById('btn-pdf-import-all').addEventListener('click', () => importSelectedPdfPages(true));
+
+      // Multi-sheet Navigation
+      document.getElementById('btn-prev-sheet').addEventListener('click', () => {
+        if (state.currentSheet > 0) {
+          state.currentSheet--;
+          renderSheet();
+        }
+      });
+      document.getElementById('btn-next-sheet').addEventListener('click', () => {
+        if (state.currentSheet < getTotalSheets() - 1) {
+          state.currentSheet++;
+          renderSheet();
+        }
+      });
+      document.getElementById('btn-add-sheet').addEventListener('click', () => {
+        state.freeSheetCount = getTotalSheets() + 1;
+        state.currentSheet = state.freeSheetCount - 1;
+        renderSheet();
+        showToast(`تمت إضافة ورقة رقم ${state.currentSheet + 1}`);
+      });
+      document.getElementById('btn-del-sheet').addEventListener('click', () => {
+        if (getTotalSheets() <= 1) return;
+        const target = state.currentSheet;
+        state.images = state.images.filter((it) => (it.sheetIndex || 0) !== target);
+        state.images.forEach((it) => {
+          if ((it.sheetIndex || 0) > target) it.sheetIndex--;
+        });
+        state.freeSheetCount = Math.max(1, state.freeSheetCount - 1);
+        state.currentSheet = Math.max(0, target - 1);
+        renderAll();
+        showToast('تم حذف الورقة');
+      });
+
+      // Paper Size & Custom Dimensions
+      const customPaperBox = document.getElementById('custom-paper-box');
+      const customPaperUnit = document.getElementById('custom-paper-unit');
+      const customPaperW = document.getElementById('custom-paper-w');
+      const customPaperH = document.getElementById('custom-paper-h');
+
+      function updateCustomPaperFromInputs() {
+        const mult = customPaperUnit.value === 'cm' ? 10 : 1;
+        state.customWmm = Math.max(10, (parseFloat(customPaperW.value) || 10) * mult);
+        state.customHmm = Math.max(10, (parseFloat(customPaperH.value) || 10) * mult);
+        renderSheet();
+        updatePrintPageCSS();
+      }
+
+      customPaperUnit.addEventListener('change', () => {
+        const div = customPaperUnit.value === 'cm' ? 10 : 1;
+        customPaperW.value = +(state.customWmm / div).toFixed(1);
+        customPaperH.value = +(state.customHmm / div).toFixed(1);
+      });
+      customPaperW.addEventListener('input', updateCustomPaperFromInputs);
+      customPaperH.addEventListener('input', updateCustomPaperFromInputs);
+
+      document.querySelectorAll('.paper-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.paper = btn.dataset.paper;
+          document.querySelectorAll('.paper-btn').forEach((b) => {
+            const active = b.dataset.paper === state.paper;
+            if (b.dataset.paper === 'CUSTOM') {
+              b.className = `paper-btn w-full py-1.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1.5 ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`;
+            } else {
+              b.className = `paper-btn py-2 px-1.5 rounded-lg border text-xs font-bold transition flex flex-col items-center justify-center ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`;
+            }
+          });
+          customPaperBox.classList.toggle('hidden', state.paper !== 'CUSTOM');
+          renderSheet();
+          updatePrintPageCSS();
+        });
+      });
+
+      document.querySelectorAll('.orient-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.orientation = btn.dataset.orient;
+          document.querySelectorAll('.orient-btn').forEach((b) => {
+            const active = b.dataset.orient === state.orientation;
+            b.className = `orient-btn py-1.5 px-3 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1.5 ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`;
+          });
+          renderSheet();
+          updatePrintPageCSS();
+        });
+      });
+
+      // Mode Toggle
+      const modeGridBtn = document.getElementById('mode-grid');
+      const modeFreeBtn = document.getElementById('mode-free');
+      const gridControls = document.getElementById('grid-controls');
+      const freeControls = document.getElementById('free-controls');
+
+      function setMode(mode) {
+        state.mode = mode;
+        const isGrid = mode === 'grid';
+        modeGridBtn.className = `py-1.5 px-2 rounded-lg text-xs font-bold transition ${isGrid ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        modeFreeBtn.className = `py-1.5 px-2 rounded-lg text-xs font-bold transition ${!isGrid ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        gridControls.classList.toggle('hidden', !isGrid);
+        freeControls.classList.toggle('hidden', isGrid);
+        if (!isGrid && state.images.length && !state.selectedId) {
+          state.selectedId = state.images[0].id;
+        }
+        syncSelectedItemPanel();
+        renderSheet();
+      }
+      modeGridBtn.addEventListener('click', () => setMode('grid'));
+      modeFreeBtn.addEventListener('click', () => setMode('free'));
+
+      // Exact Item Dimensions & Presets
+      const itemSizeUnit = document.getElementById('item-size-unit');
+      const itemWInput = document.getElementById('item-w-input');
+      const itemHInput = document.getElementById('item-h-input');
+      const lockAspect = document.getElementById('lock-aspect');
+
+      itemSizeUnit.addEventListener('change', () => {
+        state.itemUnit = itemSizeUnit.value;
+        syncSelectedItemPanel();
+      });
+
+      itemWInput.addEventListener('input', () => {
+        const item = state.images.find((x) => x.id === state.selectedId);
+        if (!item) return;
+        const mult = state.itemUnit === 'cm' ? 10 : 1;
+        const newW = Math.max(2, (parseFloat(itemWInput.value) || 1) * mult);
+        if (lockAspect.checked && item.wMm > 0) {
+          const ratio = item.hMm / item.wMm;
+          item.hMm = +(newW * ratio).toFixed(2);
+        }
+        item.wMm = +newW.toFixed(2);
+        syncSelectedItemPanel();
+        renderSidebarList();
+        renderSheet();
+      });
+
+      itemHInput.addEventListener('input', () => {
+        const item = state.images.find((x) => x.id === state.selectedId);
+        if (!item) return;
+        const mult = state.itemUnit === 'cm' ? 10 : 1;
+        const newH = Math.max(2, (parseFloat(itemHInput.value) || 1) * mult);
+        if (lockAspect.checked && item.hMm > 0) {
+          const ratio = item.wMm / item.hMm;
+          item.wMm = +(newH * ratio).toFixed(2);
+        }
+        item.hMm = +newH.toFixed(2);
+        syncSelectedItemPanel();
+        renderSidebarList();
+        renderSheet();
+      });
+
+      document.querySelectorAll('.item-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = state.images.find((x) => x.id === state.selectedId);
+          if (!item) {
+            showToast('اختر عنصراً أولاً لتطبيق المقاس عليه');
+            return;
+          }
+          item.wMm = Number(btn.dataset.presetW);
+          item.hMm = Number(btn.dataset.presetH);
+          syncSelectedItemPanel();
+          renderSidebarList();
+          renderSheet();
+          showToast(`تم ضبط المقاس إلى ${(item.wMm / 10).toFixed(1)} × ${(item.hMm / 10).toFixed(1)} سم`);
+        });
+      });
+
+      document.getElementById('btn-fit-page').addEventListener('click', () => {
+        const item = state.images.find((x) => x.id === state.selectedId);
+        if (!item) return;
+        const mm = getPaperDimensionsMm();
+        item.xMm = state.marginMm;
+        item.yMm = state.marginMm;
+        item.wMm = Math.max(10, mm.w - state.marginMm * 2);
+        item.hMm = Math.max(10, mm.h - state.marginMm * 2);
+        syncSelectedItemPanel();
+        renderSidebarList();
+        renderSheet();
+        showToast('تم ضبط العنصر لملء الورقة بالكامل');
+      });
+
+      document.getElementById('btn-center-item').addEventListener('click', () => {
+        const item = state.images.find((x) => x.id === state.selectedId);
+        if (!item) return;
+        const mm = getPaperDimensionsMm();
+        item.xMm = +((mm.w - item.wMm) / 2).toFixed(2);
+        item.yMm = +((mm.h - item.hMm) / 2).toFixed(2);
+        renderSheet();
+      });
+
+      document.getElementById('btn-bring-front').addEventListener('click', () => {
+        const idx = state.images.findIndex((x) => x.id === state.selectedId);
+        if (idx === -1 || idx === state.images.length - 1) return;
+        const [item] = state.images.splice(idx, 1);
+        state.images.push(item);
+        renderAll();
+      });
+
+      document.getElementById('btn-send-back').addEventListener('click', () => {
+        const idx = state.images.findIndex((x) => x.id === state.selectedId);
+        if (idx <= 0) return;
+        const [item] = state.images.splice(idx, 1);
+        state.images.unshift(item);
+        renderAll();
+      });
+
+      // Step & Repeat (Fill Sheet with exact sized copies)
+      document.getElementById('btn-step-repeat').addEventListener('click', () => {
+        const item = state.images.find((x) => x.id === state.selectedId);
+        if (!item) {
+          showToast('اختر عنصراً أولاً لتكراره على الفرخ');
+          return;
+        }
+        const mm = getPaperDimensionsMm();
+        const pad = state.marginMm;
+        const gap = state.gapMm;
+        const availW = mm.w - pad * 2;
+        const availH = mm.h - pad * 2;
+
+        const cols = Math.floor((availW + gap) / (item.wMm + gap));
+        const rows = Math.floor((availH + gap) / (item.hMm + gap));
+
+        if (cols < 1 || rows < 1) {
+          showToast('مقاس العنصر أكبر من مساحة الورقة المتاحة!');
+          return;
+        }
+
+        const totalGridW = cols * item.wMm + (cols - 1) * gap;
+        const totalGridH = rows * item.hMm + (rows - 1) * gap;
+        const startX = (mm.w - totalGridW) / 2;
+        const startY = (mm.h - totalGridH) / 2;
+
+        const targetSheet = state.currentSheet;
+        const otherSheetsItems = state.images.filter((it) => (it.sheetIndex || 0) !== targetSheet);
+        const template = { ...item };
+        const repeated = [];
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            repeated.push({
+              ...template,
+              id: nextId++,
+              sheetIndex: targetSheet,
+              xMm: +(startX + c * (template.wMm + gap)).toFixed(2),
+              yMm: +(startY + r * (template.hMm + gap)).toFixed(2)
+            });
+          }
+        }
+        state.images = [...otherSheetsItems, ...repeated];
+        state.selectedId = repeated[0].id;
+        renderAll();
+        showToast(`تم ملء الورقة بـ ${repeated.length} نسخة (${cols}×${rows}) بالمقاس المضبوط`);
+      });
+
+      document.getElementById('btn-auto-arrange').addEventListener('click', () => {
+        autoArrangeFreeformOnSheet(state.currentSheet);
+        renderAll();
+        showToast('تم ترتيب عناصر الورقة تلقائياً');
+      });
+
+      // Grid Presets & Inputs
+      const inputCols = document.getElementById('input-cols');
+      const inputRows = document.getElementById('input-rows');
+
+      function updatePresetButtons() {
+        document.querySelectorAll('.grid-preset-btn').forEach((b) => {
+          const active = b.dataset.grid === state.gridPreset;
+          b.className = `grid-preset-btn py-1.5 rounded-lg border text-xs font-semibold ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
+        });
+      }
+
+      document.querySelectorAll('.grid-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const g = btn.dataset.grid;
+          state.gridPreset = g;
+          if (g !== 'auto') {
+            const [c, r] = g.split('x').map(Number);
+            state.cols = c;
+            state.rows = r;
+            inputCols.value = c;
+            inputRows.value = r;
+          }
+          updatePresetButtons();
+          renderSheet();
+        });
+      });
+
+      [inputCols, inputRows].forEach((inp) => {
+        inp.addEventListener('input', () => {
+          state.gridPreset = 'custom';
+          state.cols = Math.max(1, Math.min(15, parseInt(inputCols.value, 10) || 1));
+          state.rows = Math.max(1, Math.min(15, parseInt(inputRows.value, 10) || 1));
+          updatePresetButtons();
+          renderSheet();
+        });
+      });
+
+      document.querySelectorAll('.fit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.fit = btn.dataset.fit;
+          document.querySelectorAll('.fit-btn').forEach((b) => {
+            const active = b.dataset.fit === state.fit;
+            b.className = `fit-btn py-1.5 px-2 rounded-lg border text-xs font-semibold ${active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
+          });
+          renderSheet();
+        });
+      });
+
+      // Sliders, Checkboxes & DPI
+      document.getElementById('range-margin').addEventListener('input', (e) => {
+        state.marginMm = Number(e.target.value);
+        document.getElementById('val-margin').textContent = `${state.marginMm} مم`;
+        renderSheet();
+      });
+      document.getElementById('range-gap').addEventListener('input', (e) => {
+        state.gapMm = Number(e.target.value);
+        document.getElementById('val-gap').textContent = `${state.gapMm} مم`;
+        renderSheet();
+      });
+      document.getElementById('check-borders').addEventListener('change', (e) => {
+        state.showBorders = e.target.checked;
+        renderSheet();
+      });
+      document.getElementById('check-cropmarks').addEventListener('change', (e) => {
+        state.showCropMarks = e.target.checked;
+        renderSheet();
+      });
+      document.getElementById('color-bg').addEventListener('input', (e) => {
+        state.bgColor = e.target.value;
+        renderSheet();
+      });
+      document.getElementById('btn-reset-bg').addEventListener('click', () => {
+        state.bgColor = '#ffffff';
+        document.getElementById('color-bg').value = '#ffffff';
+        renderSheet();
+      });
+      document.getElementById('select-dpi').addEventListener('change', (e) => {
+        state.dpi = Number(e.target.value);
+        updateDpiInfo();
+      });
+
+      // Zoom
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.zoom = Math.min(1.8, +(state.zoom + 0.15).toFixed(2));
+        renderSheet();
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.zoom = Math.max(0.45, +(state.zoom - 0.15).toFixed(2));
+        renderSheet();
+      });
+
+      // Sidebar List Actions
+      imagesList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (btn) {
+          e.stopPropagation();
+          const id = Number(btn.dataset.id);
+          const idx = state.images.findIndex((x) => x.id === id);
+          if (idx === -1) return;
+
+          const action = btn.dataset.action;
+          if (action === 'rotate') {
+            const item = state.images[idx];
+            item.rotation = (item.rotation + 90) % 360;
+            const tmp = item.wMm;
+            item.wMm = item.hMm;
+            item.hMm = tmp;
+          } else if (action === 'dup') {
+            const orig = state.images[idx];
+            const copy = {
+              ...orig,
+              id: nextId++,
+              xMm: orig.xMm + 5,
+              yMm: orig.yMm + 5
+            };
+            state.images.splice(idx + 1, 0, copy);
+            state.selectedId = copy.id;
+          } else if (action === 'del') {
+            state.images.splice(idx, 1);
+            if (state.selectedId === id) {
+              state.selectedId = state.images[0]?.id || null;
+            }
+          }
+          renderAll();
+          return;
+        }
+
+        const row = e.target.closest('[data-select-id]');
+        if (row) {
+          state.selectedId = Number(row.dataset.selectId);
+          const item = state.images.find((x) => x.id === state.selectedId);
+          if (item && state.mode === 'free') {
+            state.currentSheet = item.sheetIndex || 0;
+          }
+          renderAll();
+        }
+      });
+
+      btnClearAll.addEventListener('click', () => {
+        state.images = [];
+        state.selectedId = null;
+        state.currentSheet = 0;
+        state.freeSheetCount = 1;
+        renderAll();
+        showToast('تم مسح جميع العناصر');
+      });
+
+      // Freeform Drag & Resize in Millimeters
+      let dragState = null;
+      sheetContent.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'free') return;
+        const handle = e.target.closest('.resize-handle');
+        const box = e.target.closest('.free-item');
+        if (!box) {
+          state.selectedId = null;
+          renderAll();
+          return;
+        }
+
+        const id = Number(box.dataset.id);
+        const item = state.images.find((x) => x.id === id);
+        if (!item) return;
+
+        state.selectedId = id;
+        const px = getSheetPreviewPx();
+        dragState = {
+          type: handle ? 'resize' : 'move',
+          item,
+          startX: e.clientX,
+          startY: e.clientY,
+          origXMm: item.xMm,
+          origYMm: item.yMm,
+          origWMm: item.wMm,
+          origHMm: item.hMm,
+          pxPerMm: px.pxPerMm
+        };
+        box.setPointerCapture(e.pointerId);
+        renderAll();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragState) return;
+        const dxMm = (e.clientX - dragState.startX) / dragState.pxPerMm;
+        const dyMm = (e.clientY - dragState.startY) / dragState.pxPerMm;
+
+        if (dragState.type === 'move') {
+          dragState.item.xMm = +(dragState.origXMm + dxMm).toFixed(1);
+          dragState.item.yMm = +(dragState.origYMm + dyMm).toFixed(1);
+        } else {
+          const newW = Math.max(5, dragState.origWMm - dxMm);
+          const newX = dragState.origXMm + (dragState.origWMm - newW);
+          let newH = Math.max(5, dragState.origHMm + dyMm);
+          if (lockAspect.checked && dragState.origWMm > 0) {
+            newH = newW * (dragState.origHMm / dragState.origWMm);
+          }
+          dragState.item.wMm = +newW.toFixed(1);
+          dragState.item.xMm = +newX.toFixed(1);
+          dragState.item.hMm = +newH.toFixed(1);
+          syncSelectedItemPanel();
+        }
+        renderSheet();
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (dragState) {
+          dragState = null;
+          renderSidebarList();
+        }
+      });
+
+      // Drag & Drop Files
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dragOverlay.classList.remove('hidden');
+      });
+      window.addEventListener('dragleave', (e) => {
+        if (e.relatedTarget === null) {
+          dragOverlay.classList.add('hidden');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragOverlay.classList.add('hidden');
+        if (e.dataTransfer?.files?.length) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Export Current Sheet as PNG
+      document.getElementById('btn-export-png').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة أو ملف PDF أولاً');
+          return;
+        }
+        showToast('جاري تجهيز صورة PNG عالية الدقة...');
+        setTimeout(() => {
+          const { canvas, metrics } = renderExportCanvasForSheet(state.currentSheet);
+          const mm = getPaperDimensionsMm();
+          canvas.toBlob((blob) => {
+            downloadBlob(blob, `print-sheet${state.currentSheet + 1}-${mm.w}x${mm.h}mm-${metrics.effectiveDpi}dpi.png`);
+            showToast(`تم حفظ PNG بدقة ${metrics.effectiveDpi} DPI بنجاح`);
+          }, 'image/png');
+        }, 40);
+      });
+
+      // Export All Sheets as Multi-Page 1:1 Physical PDF for USB Flash Drive Printing
+      document.getElementById('btn-export-pdf').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة أو ملف PDF أولاً');
+          return;
+        }
+        const totalSheets = getTotalSheets();
+        showToast(`جاري بناء ملف PDF (${totalSheets} ${totalSheets === 1 ? 'ورقة' : 'أوراق'}) بمقاس 1:1 للفلاشة...`);
+
+        setTimeout(() => {
+          try {
+            const mm = getPaperDimensionsMm();
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({
+              orientation: mm.w > mm.h ? 'landscape' : 'portrait',
+              unit: 'mm',
+              format: [mm.w, mm.h],
+              compress: true
+            });
+
+            let usedDpi = state.dpi;
+            for (let s = 0; s < totalSheets; s++) {
+              if (s > 0) pdf.addPage([mm.w, mm.h], mm.w > mm.h ? 'landscape' : 'portrait');
+              const { canvas, metrics } = renderExportCanvasForSheet(s);
+              usedDpi = metrics.effectiveDpi;
+              const imgData = canvas.toDataURL('image/jpeg', 0.96);
+              pdf.addImage(imgData, 'JPEG', 0, 0, mm.w, mm.h, undefined, 'FAST');
+            }
+
+            pdf.save(`print-ready-${mm.w}x${mm.h}mm-${usedDpi}dpi.pdf`);
+            showToast(`تم حفظ PDF (${totalSheets} ورقة) بمقاس ${mm.w}×${mm.h} مم (1:1) جاهز للفلاشة`);
+          } catch (err) {
+            console.error(err);
+            showToast('حدث خطأ أثناء التصدير، جرب خفض الدقة إلى 600 أو 300 DPI');
+          }
+        }, 60);
+      });
+
+      // Direct Print
+      document.getElementById('btn-print').addEventListener('click', () => {
+        if (!state.images.length) {
+          showToast('أضف صورة أو ملف PDF أولاً');
+          return;
+        }
+        updatePrintPageCSS();
+        window.print();
+      });
+
+      window.addEventListener('resize', renderSheet);
+
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
