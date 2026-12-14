@@ -683,16 +683,16 @@
       const dynamicPageStyle = document.getElementById('dynamic-page-style');
       const dragOverlay = document.getElementById('drag-overlay');
 
-      function showToast(msg) {
+      function showToast(msg, isError = false) {
         const toast = document.getElementById('toast');
         document.getElementById('toast-msg').textContent = msg;
-        toast.classList.remove('hidden');
-        toast.classList.add('flex');
+        toast.classList.remove('hidden', 'bg-slate-900', 'bg-rose-700');
+        toast.classList.add('flex', isError ? 'bg-rose-700' : 'bg-slate-900');
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => {
           toast.classList.add('hidden');
           toast.classList.remove('flex');
-        }, 4200);
+        }, isError ? 6500 : 4200);
       }
 
       function getPaperDimensionsMm() {
@@ -1547,29 +1547,51 @@
       function isCapacitorNative() {
         const cap = window.Capacitor;
         if (!cap) return false;
-        if (typeof cap.isNativePlatform === 'function') {
-          return Boolean(cap.isNativePlatform());
+        if (typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) {
+          return true;
         }
-        return Boolean(cap.Plugins && cap.Plugins.Filesystem);
+        if (typeof cap.getPlatform === 'function' && cap.getPlatform() !== 'web') {
+          return true;
+        }
+        if (cap.Plugins && (cap.Plugins.Filesystem || cap.Plugins.Share)) {
+          return true;
+        }
+        // Capacitor Android WebView runs on http://localhost or capacitor://localhost
+        const proto = window.location.protocol;
+        const host = window.location.hostname;
+        if ((proto === 'capacitor:' || proto === 'file:') || (host === 'localhost' && !window.location.port && isMobileDevice())) {
+          return true;
+        }
+        return false;
       }
 
       // Native Capacitor Filesystem (CACHE + Share Sheet + DOCUMENTS backup) OR Standard Browser Download
       async function saveOrShareFile(payload, filename, mimeType) {
         if (!payload) {
-          showToast('تعذر إنشاء الملف، جرب تقليل الدقة');
+          showToast('خطأ في الحفظ: تعذر إنشاء بيانات الملف، جرب تقليل الدقة', true);
           return;
         }
 
         const cap = window.Capacitor;
         const capPlugins = cap && cap.Plugins ? cap.Plugins : null;
 
-        // 1. Native Android Capacitor WebView Path
-        if (isCapacitorNative() && capPlugins && capPlugins.Filesystem) {
+        // 1. Native Android Capacitor WebView Path (Never fallback to fake browser download!)
+        if (isCapacitorNative()) {
+          if (!capPlugins || !capPlugins.Filesystem) {
+            showToast('خطأ في الحفظ: إضافة Filesystem غير مثبتة في التطبيق. تأكد من بناء APK بأحدث ملف build-apk.yml', true);
+            return;
+          }
+
           try {
-            showToast('جاري تجهيز الملف...');
+            showToast('جاري حفظ وتجهيز الملف...');
             const base64Data = typeof payload === 'string'
               ? stripDataUrlPrefix(payload)
               : await blobToBase64Pure(payload);
+
+            if (!base64Data) {
+              showToast('خطأ في الحفظ: بيانات الملف فارغة (Base64 Empty)', true);
+              return;
+            }
 
             // Write to CACHE first (never blocked by Android 10+ Scoped Storage)
             const cacheWriteRes = await capPlugins.Filesystem.writeFile({
@@ -1588,6 +1610,7 @@
             }
 
             // Secondary silent backup copy in Documents/Dameg-Print if permissions permit
+            let savedToDocuments = false;
             try {
               await capPlugins.Filesystem.writeFile({
                 path: `Dameg-Print/${filename}`,
@@ -1595,27 +1618,40 @@
                 directory: 'DOCUMENTS',
                 recursive: true
               });
+              savedToDocuments = true;
             } catch (docErr) {
-              // Silent fallback: CACHE + Share already succeeded
+              // Silent fallback: CACHE + Share will handle user export
             }
 
-            showToast('تم تجهيز الملف، اختر مكان الحفظ أو المشاركة');
-
-            if (capPlugins.Share && fileUri) {
+            if (capPlugins.Share) {
+              if (!fileUri) {
+                showToast('خطأ في الحفظ: تعذر الحصول على مسار الملف للمشاركة (URI null)', true);
+                return;
+              }
               await capPlugins.Share.share({
                 title: filename,
                 text: 'ملف جاهز للطباعة',
                 url: fileUri,
                 dialogTitle: 'حفظ أو مشاركة الملف'
               });
+              if (savedToDocuments) {
+                showToast(`تم الحفظ أيضاً في Documents/Dameg-Print/${filename}`);
+              }
+            } else if (savedToDocuments) {
+              showToast(`تم حفظ الملف في: Documents/Dameg-Print/${filename}`);
             } else {
-              showToast(`تم حفظ الملف: ${filename}`);
+              showToast('خطأ في الحفظ: إضافة Share غير متوفرة في التطبيق لتصدير الملف', true);
             }
-            return;
           } catch (capErr) {
+            // User cancelling the share sheet is normal; only show error on real failures
+            const errMsg = capErr && (capErr.message || capErr.errorMessage || String(capErr)) || 'خطأ غير معروف';
+            if (/cancel|dismiss|abort/i.test(errMsg)) {
+              return;
+            }
             console.error('Capacitor save/share error:', capErr);
-            showToast('تعذر فتح مشاركة النظام، جاري محاولة التحميل البديل...');
+            showToast(`خطأ في الحفظ: ${errMsg}`, true);
           }
+          return;
         }
 
         // 2. Standard Desktop / Mobile Browser Download
